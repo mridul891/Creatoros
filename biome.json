@@ -41,6 +41,9 @@
   "css": {
     "parser": {
       "tailwindDirectives": true
+    },
+    "formatter": {
+      "enabled": true
     }
   },
   "linter": {
@@ -49,9 +52,10 @@
       "preset": "recommended",
       "nursery": {
         "useSortedClasses": {
-          "level": "error",
+          "level": "on",
           "options": {
-            "functions": ["cn", "clsx", "cva"]
+            "functions": ["cn", "clsx", "cva"] , 
+            "attributes": ["classList"]
           }
         }
       }
