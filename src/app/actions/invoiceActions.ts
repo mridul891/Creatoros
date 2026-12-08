@@ -483,9 +483,9 @@ export async function getInvoiceById(invoiceId: string){
     },
     include: {
       items: true,
-      taxes: true,
-      billfrom: true,
-      billto: true,
+      invoiceTaxes: true,
+      business: true,
+      client: true,
     },
   })
 
