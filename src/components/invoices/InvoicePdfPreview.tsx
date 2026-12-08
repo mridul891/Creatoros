@@ -14,7 +14,6 @@ import {
   usePdfPreviewUrl,
 } from "@/lib/invoicePdf";
 import type { InvoicePdfModel } from "@/components/invoices/InvoicePdfTemplate";
-import { getInvoiceById } from "@/app/actions/invoiceActions";
 
 const PREVIEW_DEBOUNCE_MS = 800;
 const PAGE_PADDING = 36;
@@ -37,10 +36,6 @@ function PdfPages({ url }: { url: string }) {
   const pageWidth =
     width <= 0 ? 600 - PAGE_PADDING : Math.max(width - PAGE_PADDING, 200);
 
-  useEffect(()=>{
-    const data =  getInvoiceById("4bcaf5a5-c183-4bef-9e98-44ee4ff71f7e");
-    console.log("Invoice data:", data);
-  }, []);
   return (
     <div ref={setContainer} className="flex justify-center">
       <Document
