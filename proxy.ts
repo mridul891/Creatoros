@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 
 const SESSION_COOKIE = "better-auth.session_token"
 
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding"]
+const PROTECTED_PREFIXES = ["/dashboard"]
 
 /**
  * Fast-path route protection based on session-cookie presence.
@@ -23,5 +23,5 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/login", "/onboarding", "/dashboard", "/dashboard/:path*"],
+  matcher: ["/login", "/dashboard", "/dashboard/:path*"],
 }

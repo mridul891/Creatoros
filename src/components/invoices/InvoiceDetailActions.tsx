@@ -6,8 +6,8 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import {
-  deleteInvoiceAction,
-  updateInvoiceStatusAction,
+  changeInvoiceStatus,
+  deleteInvoice,
 } from "@/app/actions/invoiceActions"
 import {
   AlertDialog,
@@ -29,7 +29,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import type { InvoiceDetailData, InvoiceStatusValue } from "@/types/invoice"
-import { downloadInvoicePdf } from "@/utils/downloadInvoicePdf"
+import {
+  downloadPdfBlob,
+  invoicePdfFileName,
+  renderInvoicePdfBlob,
+} from "@/lib/invoicePdf"
 
 const STATUS_OPTIONS: Array<{ value: InvoiceStatusValue; label: string }> = [
   { value: "Draft", label: "Draft" },
@@ -55,7 +59,8 @@ export function InvoiceDetailActions({
   async function handleDownload() {
     setIsDownloading(true)
     try {
-      await downloadInvoicePdf(invoice, invoice.invoiceNumber)
+      const blob = await renderInvoicePdfBlob(invoice)
+      await downloadPdfBlob(blob, invoicePdfFileName(invoice.invoiceNumber))
       toast.success("Invoice PDF downloaded.")
     } catch {
       toast.error("Could not generate the PDF. Please try again.")
@@ -67,7 +72,7 @@ export function InvoiceDetailActions({
   async function handleStatusChange(status: InvoiceStatusValue) {
     setIsUpdatingStatus(true)
     try {
-      const result = await updateInvoiceStatusAction(invoice.id, status)
+      const result = await changeInvoiceStatus(invoice.id, status)
       if (result.status === "error") {
         toast.error(result.message)
         return
@@ -84,7 +89,7 @@ export function InvoiceDetailActions({
   async function handleDelete() {
     setIsDeleting(true)
     try {
-      const result = await deleteInvoiceAction(invoice.id)
+      const result = await deleteInvoice(invoice.id)
       if (result.status === "error") {
         toast.error(result.message)
         return

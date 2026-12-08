@@ -4,7 +4,6 @@ import {
   ArrowLeftDoubleIcon,
   File02Icon,
   Logout01Icon,
-  SparklesIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Image from "next/image"
@@ -41,15 +40,10 @@ type UserInfo = {
 type NavItem = {
   href: DashboardRoute
   label: string
-  icon: typeof SparklesIcon
+  icon: typeof File02Icon
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  {
-    href: DashboardRoute.MEDIA_KIT,
-    label: "Media Kit",
-    icon: SparklesIcon,
-  },
   {
     href: DashboardRoute.INVOICE,
     label: "Invoices",
@@ -82,13 +76,13 @@ export function Sidebar({ data }: SidebarProps) {
   const { isMobile, setOpenMobile, state } = useSidebar()
   const [isPending, startTransition] = useTransition()
 
-  useEffect(() => {
-    posthog.identify(data.id, {
-      email: data.email,
-      name: data.name ?? undefined,
-      is_onboarding_complete: true,
-    })
-  }, [data.email, data.id, data.name])
+  // useEffect(() => {
+  //   posthog.identify(data.id, {
+  //     email: data.email,
+  //     name: data.name ?? undefined,
+  //     is_onboarding_complete: true,
+  //   })
+  // }, [data.email, data.id, data.name])
 
   const closeMobileSidebar = useCallback(() => {
     if (isMobile) {

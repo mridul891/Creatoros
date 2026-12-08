@@ -7,25 +7,31 @@ export function GET() {
 
   const llmsTxt = `# NotYetLaunched
 
-> NotYetLaunched is a brand deal tracker and creator CRM for content creators. It helps solo creators, YouTubers, TikTokers, Instagram creators, podcasters, and UGC creators manage brand deals, sponsorships, invoices, payments, and deadlines in one workspace — replacing scattered spreadsheets, inboxes, DMs, and notes apps with a single sponsorship pipeline.
+> NotYetLaunched is an AI-powered invoice generation platform for freelancers, creators, consultants, agencies, and small businesses. Creating an invoice shouldn't feel like filling out paperwork — users create professional invoices by typing a request, speaking it, or building it manually.
 
-NotYetLaunched (also known as DealFlow) organizes every brand partnership around the real lifecycle of a paid collaboration: lead, negotiation, contract, deliverables, approval, publishing, invoice, and payment. A creator always knows what deals are active, what is due next, who owes money, and what to charge next time.
+> Core promise: from idea to invoice in seconds. Just tell us what to invoice.
 
 ## Core capabilities
 
-- [Visual deal pipeline](${siteUrl}/features): Track every sponsorship as a card moving through stages from first outreach to final payment.
-- [Brand & contact CRM](${siteUrl}/features): Centralize brand contacts, campaign history, agreed rates, and collaboration notes so no context is lost between deals.
-- [Deadline tracking](${siteUrl}/features): Content drafts, approval windows, publish dates, exclusivity dates, invoice dates, and payment due dates are tracked as part of each deal.
-- [Invoice generation](${siteUrl}/features): Generate professional invoices from existing deal data, track their status, and mark payments as received.
-- [Earnings dashboard](${siteUrl}/features): See monthly revenue, outstanding invoices, overdue payments, pipeline value, average deal value, and rate history.
-- [Creator media kits](${siteUrl}/kit): Build a shareable public media kit with audience stats, rates, past work, and contact details.
+- [AI invoice creation](${siteUrl}/features): Describe the invoice in plain English and let AI structure the client, items, taxes, and totals.
+- [Voice invoicing](${siteUrl}/features): Speak naturally instead of filling out forms — transcribed and structured automatically.
+- [Manual builder](${siteUrl}/features): Prefer complete control? Enter and customize every detail yourself.
+- [Smart client management](${siteUrl}/features): Select an existing client or create a new one without re-entering information.
+- [Professional invoices](${siteUrl}/features): Clean, professional invoices ready to download as PDF or share.
+- [You stay in control](${siteUrl}/features): AI does the busywork. You review, edit, and confirm everything before finalizing.
+
+## Three ways to create
+
+- Type it: "Invoice Rahul for 3 days of consulting at ₹15,000/day."
+- Say it: speak naturally, no typing, no searching through fields.
+- Build it: traditional builder with every field under your control.
 
 ## Pages
 
 - [Home](${siteUrl}/): Product overview and positioning.
-- [Features](${siteUrl}/features): Detailed breakdown of pipeline, CRM, deadlines, invoicing, and earnings tools.
+- [Features](${siteUrl}/features): AI creation, voice, clients, invoices, and control.
 - [Product](${siteUrl}/product): How the product works end to end.
-- [Pricing](${siteUrl}/pricing): Plans and pricing for solo creators.
+- [Pricing](${siteUrl}/pricing): Plans for freelancers, professionals, and agencies.
 - [Join waitlist](${siteUrl}/waitlist): Early access signup.
 
 ## Legal

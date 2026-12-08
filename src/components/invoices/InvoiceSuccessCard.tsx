@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import type { GeneratedInvoice } from "@/types/invoice"
-import { formatMoney } from "@/utils/mediaKitFormatters"
+import { formatInvoiceMoney } from "@/utils/invoiceCalculations"
 
 type InvoiceSuccessCardProps = {
   invoice: GeneratedInvoice
@@ -48,7 +48,7 @@ export function InvoiceSuccessCard({
             >
               <span>{item.description}</span>
               <span className="font-medium tabular-nums">
-                {formatMoney(item.amount, invoice.currency)}
+                {formatInvoiceMoney(item.amount, invoice.currency)}
               </span>
             </li>
           ))}
@@ -59,7 +59,7 @@ export function InvoiceSuccessCard({
         <div className="flex items-center justify-between font-semibold">
           <span>Total</span>
           <span className="tabular-nums">
-            {formatMoney(invoice.amount, invoice.currency)}
+            {formatInvoiceMoney(invoice.amount, invoice.currency)}
           </span>
         </div>
 

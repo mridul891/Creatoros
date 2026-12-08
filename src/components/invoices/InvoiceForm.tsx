@@ -1,36 +1,30 @@
 "use client"
 
-import { zodResolver } from "@hookform/resolvers/zod"
-import posthog from "posthog-js"
 import { useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import { generateInvoiceAction } from "@/app/actions/invoiceActions"
 import { InvoiceSuccessCard } from "@/components/invoices/InvoiceSuccessCard"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  type GenerateInvoiceInput,
-  generateInvoiceSchema,
-} from "@/schemas/invoice"
 import type {
   GeneratedInvoice,
   InvoiceDraftData,
+  RateAddOn,
   RateCardOption,
 } from "@/types/invoice"
-import { formatMoney } from "@/utils/mediaKitFormatters"
-import type { RateAddOn } from "@/utils/mediaKitRateBreakdown"
+import { formatInvoiceMoney } from "@/utils/invoiceCalculations"
 
-const FORM_FIELDS = [
-  "clientName",
-  "clientEmail",
-  "deliverableIds",
-  "issueDate",
-  "dueDate",
-  "notes",
-] as const
+type GenerateInvoiceInput = {
+  clientName: string
+  clientEmail?: string
+  deliverableIds: string[]
+  applyAddOns: boolean
+  issueDate: string
+  dueDate: string
+  notes?: string
+}
 
 function toDateInputValue(date: Date) {
   return date.toISOString().slice(0, 10)
@@ -77,7 +71,6 @@ export function InvoiceForm({ draft }: InvoiceFormProps) {
     useState<GeneratedInvoice | null>(null)
 
   const form = useForm<GenerateInvoiceInput>({
-    resolver: zodResolver(generateInvoiceSchema),
     mode: "onBlur",
     defaultValues: {
       clientName: "",
@@ -95,7 +88,6 @@ export function InvoiceForm({ draft }: InvoiceFormProps) {
   const {
     register,
     watch,
-    setError,
     formState: { errors, isSubmitting },
   } = form
 
@@ -113,30 +105,10 @@ export function InvoiceForm({ draft }: InvoiceFormProps) {
     [applyAddOns, draft.addOns, draft.deliverables, selectedDeliverableIds]
   )
 
-  async function onSubmit(data: GenerateInvoiceInput) {
-    const result = await generateInvoiceAction(data)
-
-    if (result.status === "error") {
-      toast.error(result.message)
-
-      for (const field of FORM_FIELDS) {
-        const message = result.fieldErrors?.[field]
-
-        if (message) {
-          setError(field, { type: "server", message })
-        }
-      }
-
-      return
-    }
-
-    posthog.capture("invoice_generated", {
-      amount: result.invoice.amount,
-      currency: result.invoice.currency,
-      line_item_count: result.invoice.lineItems.length,
-    })
-    setGeneratedInvoice(result.invoice)
-    toast.success(`Invoice ${result.invoice.invoiceNumber} generated.`)
+  async function onSubmit(_data: GenerateInvoiceInput) {
+    // Preserved for the future AI/rate-card generation flow.
+    // The server-side generation action was removed with the Media Kit cleanup.
+    toast.info("AI invoice generation is coming soon. Use the manual builder for now.")
   }
 
   if (generatedInvoice) {
@@ -182,13 +154,13 @@ export function InvoiceForm({ draft }: InvoiceFormProps) {
 
         <section className="flex flex-col gap-3">
           <h2 className="font-semibold tracking-[-0.01em]">
-            Deliverables from your rate card
+            Suggested items
           </h2>
 
           {draft.deliverables.length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              Your media kit has no deliverables yet. Add them in the Media Kit
-              editor first.
+              No saved items yet. AI suggestions will appear here when the
+              generation flow launches.
             </p>
           ) : (
             <div className="flex flex-col gap-2">
@@ -207,7 +179,7 @@ export function InvoiceForm({ draft }: InvoiceFormProps) {
                     <span>{deliverable.title}</span>
                   </span>
                   <span className="font-medium tabular-nums">
-                    {formatMoney(deliverable.price, draft.currency)}
+                    {formatInvoiceMoney(deliverable.price, draft.currency)}
                   </span>
                 </label>
               ))}
@@ -278,7 +250,7 @@ export function InvoiceForm({ draft }: InvoiceFormProps) {
             <p className="text-muted-foreground text-sm">
               Estimated total:{" "}
               <span className="font-semibold text-foreground tabular-nums">
-                {formatMoney(estimate, draft.currency)}
+                {formatInvoiceMoney(estimate, draft.currency)}
               </span>
             </p>
             <Button

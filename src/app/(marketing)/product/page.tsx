@@ -4,7 +4,7 @@ import { ProductPage } from "@/components/marketing/product-page"
 export const metadata: Metadata = {
   title: "Product",
   description:
-    "Explore how NotYetLaunched helps creators manage brand deals, sponsorship pipelines, deliverables, invoices, and payments in one workspace.",
+    "Explore how NotYetLaunched turns plain-language requests into professional invoices — type it, say it, or build it yourself. AI does the busywork, you stay in control.",
   alternates: {
     canonical: "/product",
   },

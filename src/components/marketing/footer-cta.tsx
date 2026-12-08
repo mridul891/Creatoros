@@ -18,27 +18,27 @@ export function FooterCTA() {
       <section className="border-border border-t bg-background px-4 py-20 text-center sm:px-6 sm:py-24 lg:px-7 lg:py-[120px]">
         <div className="mx-auto max-w-[640px]">
           <h2 className="mt-0 mb-5 font-semibold text-[clamp(36px,5.5vw,60px)] text-foreground leading-[1.05] tracking-[-0.045em]">
-            Plan the present.
+            Stop filling forms.
             <br />
-            Build the future.
+            Start creating invoices.
           </h2>
           <p className="mx-auto mt-0 mb-9 max-w-[400px] text-base text-muted-foreground leading-[1.65]">
-            Join 10,000+ creators who use NotYetLaunchedOS to grow their
-            audience, close more brand deals, and build a real business.
+            Join freelancers, creators, consultants, and small businesses
+            creating professional invoices at the speed of conversation.
           </p>
           <div className="mb-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a
               href="#"
               className="flex w-full items-center justify-center gap-[7px] rounded-lg bg-primary px-6 py-3 font-semibold text-[14px] text-primary-foreground tracking-[-0.02em] no-underline shadow-md transition-all hover:bg-primary/90 hover:shadow-lg sm:w-auto sm:px-7 sm:text-[15px]"
             >
-              Start for free — no credit card{" "}
+              Create your first invoice{" "}
               <HugeiconsIcon icon={ArrowRight02Icon} size={15} />
             </a>
             <a
               href="#"
               className="w-full rounded-lg border border-border bg-background px-[22px] py-3 font-medium text-[14px] text-foreground no-underline transition-colors hover:bg-muted sm:w-auto sm:text-[15px]"
             >
-              Free forever. Upgrade anytime.
+              Try it free
             </a>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
@@ -78,7 +78,7 @@ export function FooterCTA() {
                   />
                 </div>
                 <p className="mt-0 mb-5 max-w-[200px] text-[13px] text-white/80 leading-[1.6]">
-                  The operating system for professional content creators.
+                  Invoices, without the paperwork.
                 </p>
               </div>
               <div className="flex flex-wrap justify-start gap-4 sm:gap-5 md:justify-end">
@@ -102,7 +102,7 @@ export function FooterCTA() {
 
             <div className="flex flex-col gap-3 border-white/20 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-white/70 text-xs">
-                © 2026 NotYetLaunchedOS. All rights reserved.
+                © 2026 NotYetLaunched. All rights reserved.
               </span>
               <div className="flex flex-wrap gap-4 sm:gap-5">
                 <Link

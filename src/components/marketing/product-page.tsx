@@ -1,12 +1,7 @@
 import { ChartIcon, LinkIcon, ShieldIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { DIM } from "./constants"
-import {
-  IMG_FEATURE_CALENDAR,
-  IMG_FEATURE_DASHBOARD,
-  IMG_INVOICING_SCREEN,
-  IMG_PIPELINE_SCREEN,
-} from "./image-urls"
+import { IMG_INVOICING_SCREEN } from "./image-urls"
 import { MadeFor } from "./made-for"
 import { MarketingPageShell } from "./marketing-page-shell"
 import { SplitSection } from "./split-section"
@@ -20,104 +15,90 @@ export function ProductPage() {
     <MarketingPageShell>
       <SubpageHero
         eyebrow="Product"
-        title="A unified operating system for creator businesses"
-        body="CreatorOS connects planning, analytics, deals, invoicing, and AI workflows in one shared workspace so creators can make faster decisions and grow predictable revenue."
-        primaryCta="Start for free"
-        secondaryCta="Explore demo"
+        title="Creating an invoice shouldn't feel like paperwork"
+        body="Tell the platform what you need — by typing, speaking, or building it yourself. It handles understanding, structuring, calculating, and formatting. You review and send."
+        primaryCta="Create your first invoice"
+        secondaryCta="See how it works"
       />
 
       <ValuePillars
         eyebrow="Built for outcomes"
-        title="One platform, measurable business impact"
-        body="Everything in CreatorOS is designed to help creators spend less time on operations and more time on growth. Teams get a clear source of truth across every stage of the revenue cycle."
+        title="Fast by design, controlled by you"
+        body="AI does the busywork — understanding the request, structuring the invoice, finding the client, doing the math. You stay in control of the final result."
         pillars={[
           {
             icon: <HugeiconsIcon icon={LinkIcon} size={15} color={DIM} />,
-            title: "Connected workflow",
-            body: "Move from planning to publishing to invoicing without context switching across disconnected tools.",
+            title: "Effortless input",
+            body: "Type a sentence or say it out loud. The fastest way from intent to invoice you've ever used.",
           },
           {
             icon: <HugeiconsIcon icon={ChartIcon} size={15} color={DIM} />,
-            title: "Decision-grade visibility",
-            body: "Track performance, conversion, and payout signals in one place to prioritize what moves revenue.",
+            title: "Accurate output",
+            body: "Totals, taxes, discounts, and balances calculated automatically — formatted professionally.",
           },
           {
             icon: <HugeiconsIcon icon={ShieldIcon} size={15} color={DIM} />,
-            title: "Reliable operations",
-            body: "Use standardized pipelines, reminders, and billing flows that keep client commitments on schedule.",
+            title: "Trusted control",
+            body: "Review and edit everything before finalizing. Nothing financial goes out without your sign-off.",
           },
         ]}
       />
 
       <MadeFor />
 
-      <SplitSection
-        eyebrow="Performance Analytics"
-        title="Know where growth comes from"
-        body="Consolidated dashboards reveal the content and channels driving meaningful engagement, revenue, and repeat sponsorship opportunities."
-        bullets={[
-          "Cross-platform performance snapshots",
-          "AI pattern detection for top posts",
-          "Audience and engagement trend breakdowns",
-          "Clear weekly growth reporting",
-        ]}
-        img={IMG_FEATURE_DASHBOARD}
-        imgAlt="CreatorOS analytics dashboard"
-      />
-
       <WideSection
-        eyebrow="Revenue Operations"
-        title="Run campaigns and payments from one place"
-        body="Coordinate every sponsorship lifecycle from intake to payout while keeping your team and brand partners aligned."
-        img={IMG_PIPELINE_SCREEN}
-        imgAlt="Sponsorship pipeline and revenue workflow"
+        eyebrow="How it works"
+        title="From words to invoice in three steps"
+        body="The whole experience is designed to feel significantly faster than traditional invoice creation."
+        img={IMG_INVOICING_SCREEN}
+        imgAlt="How AI invoicing works"
         cols={[
           {
-            label: "Deal Pipeline",
-            desc: "Visual stages for lead qualification, negotiation, and execution.",
+            label: "1. Tell us",
+            desc: "Type or say what you need — client, work, amount, taxes, due date.",
           },
           {
-            label: "Workflow Tracking",
-            desc: "Track assets, approvals, and due dates tied to each campaign.",
+            label: "2. Review",
+            desc: "AI structures everything into a clean draft you can edit freely.",
           },
           {
-            label: "Invoicing",
-            desc: "Generate branded invoices from live deal data in one click.",
+            label: "3. Send",
+            desc: "Download a professional PDF or share it — totals and formatting handled.",
           },
           {
-            label: "Forecasting",
-            desc: "Project pipeline value and expected payouts by month.",
+            label: "Repeat",
+            desc: "Clients and details are remembered, so the next invoice is even faster.",
           },
         ]}
       />
 
       <SplitSection
-        eyebrow="Creator Planning"
-        title="Plan content and campaigns with confidence"
-        body="Keep editorial, paid partnerships, and internal milestones aligned with a shared calendar and status-based execution."
+        eyebrow="For independents"
+        title="Made for how you work"
+        body="Freelancers, creators, consultants, developers, designers, agencies, and small businesses — if paperwork slows you down, this is for you."
         bullets={[
-          "Month-level scheduling visibility",
-          "Status workflows from draft to published",
-          "Sync strategy with campaign deadlines",
-          "Reduce missed deliverables",
+          "No accounting software learning curve",
+          "Professional output from casual input",
+          "Client details remembered",
+          "Back to real work in seconds",
         ]}
-        img={IMG_FEATURE_CALENDAR}
-        imgAlt="Content planning calendar"
+        img={IMG_INVOICING_SCREEN}
+        imgAlt="Built for independent professionals"
         reverse
       />
 
       <SplitSection
-        eyebrow="Billing Experience"
-        title="Deliver a professional close on every deal"
-        body="Turn signed opportunities into cash flow quickly with high-quality invoicing and payment follow-up workflows."
+        eyebrow="Manual builder"
+        title="Prefer to build it yourself?"
+        body="The traditional builder gives you complete control over every detail — business info, client, items, taxes, discounts, payments, notes, and terms."
         bullets={[
-          "Auto-filled invoices from deal records",
-          "On-brand invoice templates",
-          "Payment status visibility",
-          "Automated follow-up reminders",
+          "Every field editable",
+          "Live preview as you type",
+          "Taxes and discounts your way",
+          "Professional PDF when you're done",
         ]}
         img={IMG_INVOICING_SCREEN}
-        imgAlt="Invoice generation workflow"
+        imgAlt="Manual invoice builder"
       />
 
       <StatsSection />

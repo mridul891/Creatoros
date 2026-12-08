@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>
               We collect account details, usage activity, and billing
-              information needed to provide and improve NotYetLaunchedOS.
+              information needed to provide and improve NotYetLaunched.
             </p>
           </section>
 

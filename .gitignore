@@ -77,3 +77,6 @@ CLAUDE.md
 .windsurf
 
 /brag-output/*
+# Generated pdf.js worker (copied from pdfjs-dist by copy-pdf-worker script)
+/public/pdf.worker.min.mjs
+.vercel

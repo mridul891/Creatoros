@@ -1,40 +1,31 @@
 import {
-  BarChartIcon,
-  Calendar03Icon,
+  Mic01Icon,
+  PencilEdit02Icon,
   SparklesIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
-import { ImageWithFallback } from "@/components/shared/ImageWithFallback"
 import { DIM, WRAP_CLASS } from "./constants"
-import {
-  IMG_FEATURE_ANALYTICS,
-  IMG_FEATURE_CALENDAR,
-  IMG_FEATURE_MEDIA_KIT,
-} from "./image-urls"
 
 export function MadeFor() {
   const cards = [
     {
-      icon: <HugeiconsIcon icon={BarChartIcon} size={15} color={DIM} />,
-      eyebrow: "Analytics",
-      title: "Track every metric that matters",
-      desc: "Connect Instagram and YouTube and get AI-powered insights on every post. Stop guessing — start optimizing.",
-      img: IMG_FEATURE_ANALYTICS,
+      icon: <HugeiconsIcon icon={PencilEdit02Icon} size={15} color={DIM} />,
+      eyebrow: "Type it",
+      title: "Describe it in plain language",
+      desc: "“Invoice Rahul for 3 days of consulting at ₹15,000/day.” AI turns your words into a structured invoice.",
     },
     {
-      icon: <HugeiconsIcon icon={Calendar03Icon} size={15} color={DIM} />,
-      eyebrow: "Content Calendar",
-      title: "Plan your entire month visually",
-      desc: "Drag-and-drop scheduling, status workflows, and AI-suggested posting times for maximum impact. All in one place.",
-      img: IMG_FEATURE_CALENDAR,
+      icon: <HugeiconsIcon icon={Mic01Icon} size={15} color={DIM} />,
+      eyebrow: "Say it",
+      title: "Just say what you need",
+      desc: "No typing. No hunting through fields. Speak naturally and get a ready-to-review invoice back.",
     },
     {
       icon: <HugeiconsIcon icon={SparklesIcon} size={15} color={DIM} />,
-      eyebrow: "AI Media Kit",
-      title: "Your media kit, always up to date",
-      desc: "Live stats from all connected platforms — AI-generated bio, shareable link, PDF export. All in one place.",
-      img: IMG_FEATURE_MEDIA_KIT,
+      eyebrow: "Build it",
+      title: "Prefer complete control",
+      desc: "Use the traditional builder to enter and customize every detail yourself. Every field, your way.",
     },
   ]
 
@@ -43,14 +34,14 @@ export function MadeFor() {
       <div className={WRAP_CLASS}>
         <div className="mb-10 sm:mb-12">
           <p className="mb-[14px] font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.12em]">
-            One connected platform
+            Three ways to create
           </p>
           <h2 className="mb-[14px] font-semibold text-[clamp(28px,4vw,40px)] text-foreground tracking-[-0.035em]">
-            Made for modern creators
+            You choose how you create
           </h2>
           <p className="m-0 max-w-[480px] text-base text-muted-foreground leading-[1.65]">
-            Every part of your creator business in one intelligent workspace —
-            not five disconnected apps.
+            Creating an invoice should be as easy as telling someone what you
+            need. Pick the way that feels most natural.
           </p>
         </div>
 
@@ -75,13 +66,6 @@ export function MadeFor() {
                 <p className="m-0 text-[13px] text-muted-foreground leading-[1.65] sm:text-[14px]">
                   {card.desc}
                 </p>
-              </div>
-              <div className="mt-6 sm:mt-7">
-                <ImageWithFallback
-                  src={card.img}
-                  alt={card.eyebrow}
-                  className="block w-full"
-                />
               </div>
             </div>
           ))}

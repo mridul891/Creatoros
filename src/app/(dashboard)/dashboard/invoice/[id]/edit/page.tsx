@@ -1,31 +1,37 @@
-import type { Metadata } from "next"
-import Link from "next/link"
-import { notFound } from "next/navigation"
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 
-import { InvoiceEditor } from "@/components/invoices/InvoiceEditor"
-import { Button } from "@/components/ui/button"
-import { requireOnboardedUser } from "@/lib/auth/require-user"
-import { getInvoiceDetailForUser } from "@/server/invoiceService"
+import { InvoiceEditor } from "@/components/invoices/InvoiceEditor";
+import { Button } from "@/components/ui/button";
+import { requireUser } from "@/lib/auth/require-user";
+import {
+  getInvoiceDetailForUser,
+  getInvoiceFormContext,
+} from "@/server/invoiceService";
 
 export const metadata: Metadata = {
   title: "Edit Invoice",
   alternates: {
     canonical: "/dashboard/invoice/[id]/edit",
   },
-}
+};
 
 export default async function EditInvoicePage({
   params,
 }: {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string }>;
 }) {
-  const user = await requireOnboardedUser()
-  const { id } = await params
+  const { userId } = await requireUser();
+  const { id } = await params;
 
-  const invoice = await getInvoiceDetailForUser(user.id, id)
+  const [invoice, context] = await Promise.all([
+    getInvoiceDetailForUser(userId, id),
+    getInvoiceFormContext(userId),
+  ]);
 
   if (!invoice) {
-    notFound()
+    notFound();
   }
 
   return (
@@ -54,8 +60,10 @@ export default async function EditInvoicePage({
           mode="edit"
           invoiceId={invoice.id}
           initialInvoice={invoice}
+          clients={context.clients}
+          business={context.business}
         />
       </main>
     </div>
-  )
+  );
 }
