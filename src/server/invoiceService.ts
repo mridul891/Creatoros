@@ -1,397 +1,174 @@
-import type { Prisma } from "@prisma/client"
-import { prisma } from "@/lib/db/prisma"
-import type { GenerateInvoiceInput, InvoiceFormData } from "@/schemas/invoice"
-import type { MediaKitFormData } from "@/schemas/mediaKit"
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db/prisma";
 import type {
-  GeneratedInvoice,
   InvoiceDetailData,
-  InvoiceDiscountType,
-  InvoiceDraftData,
   InvoiceItemData,
-  InvoiceLineItem,
   InvoiceListItem,
   InvoiceParty,
   InvoicePaymentDetails,
   InvoiceSellerDetails,
-  InvoiceShippingDetails,
   InvoiceStatusValue,
   RecentInvoice,
-} from "@/types/invoice"
+} from "@/types/invoice";
 import {
   computeBalanceDue,
   computeInvoiceTotals,
-} from "@/utils/invoiceCalculations"
-import { getRateAddOns } from "@/utils/mediaKitRateBreakdown"
+  round2,
+} from "@/utils/invoiceCalculations";
+import { requireUser } from "@/lib/auth/require-user";
 
-type MediaKitAddOns = MediaKitFormData["rates"]["addOns"]
-
-export class InvoiceServiceError extends Error {
-  code: "NOT_FOUND" | "INVALID_OPERATION"
-
-  constructor(message: string, code: InvoiceServiceError["code"]) {
-    super(message)
-    this.name = "InvoiceServiceError"
-    this.code = code
-  }
+function str(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 function toDateString(date: Date) {
-  return date.toISOString().slice(0, 10)
+  return date.toISOString().slice(0, 10);
 }
 
-function parseDateString(value: string) {
-  return new Date(`${value}T00:00:00.000Z`)
+function readJsonObject<T extends object>(
+  value: Prisma.JsonValue | null | undefined,
+): Partial<T> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+
+  return value as Partial<T>;
 }
 
-export async function getInvoiceDraftData(
-  userId: string
-): Promise<InvoiceDraftData | null> {
-  const record = await prisma.mediaKit.findUnique({
-    where: { userId },
-    select: {
-      currency: true,
-      paymentTerms: true,
-      addOns: true,
-      rateDeliverables: {
-        orderBy: { orderIndex: "asc" },
-        select: {
-          id: true,
-          title: true,
-          price: true,
-        },
-      },
-    },
-  })
+const ADDRESS_KEYS = [
+  "addressLine",
+  "city",
+  "state",
+  "postalCode",
+  "country",
+] as const;
 
-  if (!record) {
-    return null
-  }
+type AddressFields = Record<(typeof ADDRESS_KEYS)[number], string>;
 
-  const { addOns } = getRateAddOns(record.addOns as MediaKitAddOns)
+function readAddress(value: Prisma.JsonValue | null | undefined): AddressFields {
+  const partial = readJsonObject<Partial<AddressFields>>(value);
 
-  return {
-    currency: record.currency,
-    paymentTerms: record.paymentTerms,
-    deliverables: record.rateDeliverables.map((deliverable) => ({
-      id: deliverable.id,
-      title: deliverable.title,
-      price: Number(deliverable.price),
-    })),
-    addOns,
-  }
+  return Object.fromEntries(
+    ADDRESS_KEYS.map((key) => [key, str(partial[key])]),
+  ) as AddressFields;
 }
 
 export async function listRecentInvoices(
   userId: string,
-  limit = 5
+  limit = 5,
 ): Promise<RecentInvoice[]> {
   const records = await prisma.invoice.findMany({
-    where: { userId },
+    where: { userId, deletedAt: null },
     orderBy: { createdAt: "desc" },
     take: limit,
-    select: {
-      id: true,
-      invoiceNumber: true,
-      amount: true,
-      currency: true,
-      issuedAt: true,
-      metadata: true,
+    include: {
+      client: { select: { name: true } },
     },
-  })
+  });
 
-  return records.map((record) => {
-    const metadata = record.metadata as Prisma.JsonValue | null
-    const clientName =
-      metadata &&
-      typeof metadata === "object" &&
-      !Array.isArray(metadata) &&
-      typeof metadata.clientName === "string"
-        ? metadata.clientName
-        : null
-
-    return {
-      id: record.id,
-      invoiceNumber: record.invoiceNumber,
-      clientName,
-      amount: Number(record.amount),
-      currency: record.currency,
-      issuedAt: record.issuedAt,
-    }
-  })
+  return records.map((record) => ({
+    id: record.id,
+    invoiceNumber: record.invoiceNumber,
+    clientName: record.client?.name ?? null,
+    amount: Number(record.amount),
+    currency: record.currency,
+    issuedAt: record.issuedAt,
+  }));
 }
 
-async function getNextInvoiceNumber(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  year: number
-) {
-  const start = new Date(Date.UTC(year, 0, 1))
-  const end = new Date(Date.UTC(year + 1, 0, 1))
+type InvoiceDetailRecord = Prisma.InvoiceGetPayload<{
+  include: {
+    business: true;
+    client: true;
+    items: true;
+    invoiceTaxes: true;
+    payments: true;
+  };
+}>;
 
-  const count = await tx.invoice.count({
-    where: {
-      userId,
-      issuedAt: {
-        gte: start,
-        lt: end,
-      },
-    },
-  })
-
-  return String(count + 1).padStart(4, "0")
-}
-
-export async function generateMediaKitInvoice(
-  userId: string,
-  input: GenerateInvoiceInput
-): Promise<GeneratedInvoice> {
-  const kit = await prisma.mediaKit.findUnique({
-    where: { userId },
-    select: {
-      currency: true,
-      addOns: true,
-      rateDeliverables: {
-        select: {
-          id: true,
-          title: true,
-          price: true,
-        },
-      },
-    },
-  })
-
-  if (!kit) {
-    throw new InvoiceServiceError(
-      "Create your media kit before generating invoices.",
-      "NOT_FOUND"
-    )
-  }
-
-  const deliverableById = new Map(
-    kit.rateDeliverables.map((deliverable) => [deliverable.id, deliverable])
-  )
-
-  const selectedIds = [...new Set(input.deliverableIds)]
-  const selected = selectedIds.map((id) => deliverableById.get(id))
-
-  if (selected.some((deliverable) => !deliverable)) {
-    throw new InvoiceServiceError(
-      "One or more selected deliverables no longer exist in your rate card. Refresh and try again.",
-      "INVALID_OPERATION"
-    )
-  }
-
-  const { addOns } = getRateAddOns(kit.addOns as MediaKitAddOns)
-
-  const lineItems: InvoiceLineItem[] = selected.map((deliverable) => {
-    let amount = Number(deliverable?.price ?? 0)
-
-    if (input.applyAddOns) {
-      amount = addOns.reduce((total, addOn) => total * addOn.multiplier, amount)
-    }
-
-    return {
-      description: deliverable?.title.trim() ?? "",
-      amount: Math.round(amount),
-    }
-  })
-
-  const totalAmount = lineItems.reduce((sum, item) => sum + item.amount, 0)
-
-  if (totalAmount <= 0) {
-    throw new InvoiceServiceError(
-      "The selected deliverables have no invoiceable amount.",
-      "INVALID_OPERATION"
-    )
-  }
-
-  const issuedAt = parseDateString(input.issueDate)
-  const dueDate = parseDateString(input.dueDate)
-
-  const metadata = {
-    source: "media-kit",
-    clientName: input.clientName,
-    ...(input.clientEmail ? { clientEmail: input.clientEmail } : {}),
-    applyAddOns: input.applyAddOns,
-    ...(input.applyAddOns && addOns.length > 0
-      ? { appliedAddOns: addOns.map((addOn) => addOn.label) }
-      : {}),
-    lineItems: lineItems.map((item) => ({
-      description: item.description,
-      quantity: 1,
-      amount: item.amount,
-      currency: kit.currency,
-    })),
-  } satisfies Prisma.InputJsonObject
-
-  const created = await prisma.$transaction(async (tx) => {
-    const year = issuedAt.getUTCFullYear()
-    const sequence = await getNextInvoiceNumber(tx, userId, year)
-
-    return tx.invoice.create({
-      data: {
-        userId,
-        invoiceNumber: `INV-${year}-${sequence}`,
-        status: "Draft",
-        amount: totalAmount,
-        currency: kit.currency,
-        issuedAt,
-        dueDate,
-        metadata,
-      },
-    })
-  })
-
-  return {
-    id: created.id,
-    invoiceNumber: created.invoiceNumber,
-    clientName: input.clientName,
-    clientEmail: input.clientEmail || null,
-    currency: created.currency,
-    amount: Number(created.amount),
-    issuedAt: toDateString(created.issuedAt),
-    dueDate: created.dueDate ? toDateString(created.dueDate) : "",
-    lineItems,
-    notes: input.notes || null,
-  }
-}
-
-function readJsonObject<T extends object>(
-  value: Prisma.JsonValue | null
-): Partial<T> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return {}
-  }
-
-  return value as Partial<T>
-}
-
-function readJsonArray<T>(value: Prisma.JsonValue | null): T[] {
-  if (!Array.isArray(value)) {
-    return []
-  }
-
-  return value as T[]
-}
-
-type InvoiceRecordShape = {
-  id: string
-  invoiceNumber: string
-  status: string
-  currency: string
-  issuedAt: Date
-  dueDate: Date | null
-  paidDate: Date | null
-  amount: Prisma.Decimal
-  customerName: string | null
-  sellerDetails: Prisma.JsonValue | null
-  customerDetails: Prisma.JsonValue | null
-  shippingDetails: Prisma.JsonValue | null
-  paymentDetails: Prisma.JsonValue | null
-  items: Prisma.JsonValue | null
-  subtotal: Prisma.Decimal
-  discountAmount: Prisma.Decimal
-  taxLabel: string | null
-  taxRate: Prisma.Decimal
-  taxAmount: Prisma.Decimal
-  amountPaid: Prisma.Decimal
-  notes: string | null
-  terms: string | null
-  createdAt: Date
-  updatedAt: Date
-}
+const BLANK_PAYMENT: InvoicePaymentDetails = {
+  accountName: "",
+  accountNumber: "",
+  ifscOrSwift: "",
+  bankName: "",
+  upiOrPaypal: "",
+};
 
 export function mapInvoiceToDetail(
-  record: InvoiceRecordShape
+  record: InvoiceDetailRecord,
 ): InvoiceDetailData {
-  const sellerDefaults: InvoiceSellerDetails = {
-    businessName: "",
-    logoUrl: "",
-    website: "",
-    name: "",
-    email: "",
-    phone: "",
-    addressLine: "",
-    city: "",
-    state: "",
-    postalCode: "",
-    country: "",
-    taxId: "",
-  }
-  const customerDefaults: InvoiceParty = {
-    name: "",
-    email: "",
-    phone: "",
-    addressLine: "",
-    city: "",
-    state: "",
-    postalCode: "",
-    country: "",
-    taxId: "",
-  }
-  const shippingDefaults: InvoiceShippingDetails = {
-    name: "",
-    phone: "",
-    addressLine: "",
-    city: "",
-    state: "",
-    postalCode: "",
-    country: "",
-  }
-  const paymentDefaults: InvoicePaymentDetails = {
-    accountName: "",
-    accountNumber: "",
-    ifscOrSwift: "",
-    bankName: "",
-    upiOrPaypal: "",
-  }
+  const metadata = readJsonObject<{
+    notes?: unknown;
+    terms?: unknown;
+    paymentDetails?: unknown;
+  }>(record.metadata);
 
   const seller: InvoiceSellerDetails = {
-    ...sellerDefaults,
-    ...readJsonObject<InvoiceSellerDetails>(record.sellerDetails),
-  }
+    businessName: record.business.name,
+    logoUrl: "",
+    website: "",
+    name: record.business.name,
+    email: record.business.email,
+    phone: record.business.phone ?? "",
+    ...readAddress(record.business.address),
+    taxId: record.business.taxId ?? "",
+  };
+
   const customer: InvoiceParty = {
-    ...customerDefaults,
-    ...readJsonObject<InvoiceParty>(record.customerDetails),
-  }
-  const shipping: InvoiceShippingDetails = {
-    ...shippingDefaults,
-    ...readJsonObject<InvoiceShippingDetails>(record.shippingDetails),
-  }
-  const paymentDetails: InvoicePaymentDetails = {
-    ...paymentDefaults,
-    ...readJsonObject<InvoicePaymentDetails>(record.paymentDetails),
-  }
+    name: record.client.name,
+    email: record.client.email,
+    phone: record.client.phone ?? "",
+    ...readAddress(record.client.address),
+    taxId: record.client.taxId ?? "",
+  };
 
-  const storedItems = readJsonArray<InvoiceItemData>(record.items)
-  const hasStoredItems = storedItems.length > 0
+  const storedItems: InvoiceItemData[] = [...record.items]
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    .map((item) => ({
+      id: item.id,
+      name: item.description,
+      description: "",
+      quantity: item.quantity,
+      unitPrice: Number(item.unitPrice),
+      discountPercent: 0,
+    }));
 
-  const itemsInput = hasStoredItems
-    ? storedItems
-    : [
-        {
-          id: "1",
-          name: "Services",
-          description: "",
-          quantity: 1,
-          unitPrice: Number(record.amount),
-          discountPercent: 0,
-        },
-      ]
-
-  const computed = computeInvoiceTotals(
-    itemsInput,
+  const { items } = computeInvoiceTotals(
+    storedItems.length > 0
+      ? storedItems
+      : [
+          {
+            id: "1",
+            name: "Services",
+            description: "",
+            quantity: 1,
+            unitPrice: Number(record.amount),
+            discountPercent: 0,
+          },
+        ],
     { discountType: "none", discountValue: 0 },
-    { taxRate: Number(record.taxRate) }
-  )
+    { taxRate: 0 },
+  );
 
-  const subtotal = Number(record.subtotal)
-  const discountAmount = Number(record.discountAmount)
-  const taxAmount = Number(record.taxAmount)
-  const total = Number(record.amount)
-  const amountPaid = Number(record.amountPaid)
-  const shippingSameAsBilling =
-    hasStoredItems && Object.values(shipping).every((value) => !value)
+  const taxes = [...record.invoiceTaxes].sort(
+    (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+  );
+
+  const subtotal = Number(record.subtotal);
+  const discountAmount = Number(record.discountAmount);
+  const taxAmount = Number(record.taxTotal);
+  const total = Number(record.amount);
+  const amountPaid = Number(record.amountPaid);
+
+  const dbPayment = record.payments
+    ? {
+        accountName: record.payments.accountName,
+        accountNumber: record.payments.accountNumber,
+        ifscOrSwift: record.payments.ifscCode,
+        bankName: record.payments.bankName,
+        upiOrPaypal: record.payments.anotherId,
+      }
+    : null;
 
   return {
     id: record.id,
@@ -403,228 +180,131 @@ export function mapInvoiceToDetail(
     paidDate: record.paidDate ? toDateString(record.paidDate) : null,
     seller,
     customer,
-    shipping: shippingSameAsBilling ? null : shipping,
-    shippingSameAsBilling,
-    items: computed.items,
+    shipping: null,
+    shippingSameAsBilling: true,
+    items,
     discountType: discountAmount > 0 ? "fixed" : "none",
     discountValue: discountAmount > 0 ? discountAmount : 0,
-    taxLabel: record.taxLabel ?? "",
-    taxRate: Number(record.taxRate),
+    taxLabel: taxes.map((tax) => tax.label).join(" + "),
+    taxRate: taxes.reduce((sum, tax) => sum + Number(tax.rate), 0),
     totals: {
       subtotal,
       discountAmount,
-      taxableAmount:
-        Math.round((subtotal - discountAmount + Number.EPSILON) * 100) / 100,
+      taxableAmount: round2(subtotal - discountAmount),
       taxAmount,
       total,
     },
     amountPaid,
     balanceDue: computeBalanceDue(total, amountPaid),
-    notes: record.notes ?? "",
-    terms: record.terms ?? "",
-    paymentDetails,
+    notes: str(metadata.notes),
+    terms: str(metadata.terms),
+    paymentDetails: {
+      ...BLANK_PAYMENT,
+      ...readJsonObject<InvoicePaymentDetails>(
+        metadata.paymentDetails as Prisma.JsonValue | undefined,
+      ),
+      ...(dbPayment ?? {}),
+    },
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-  }
+  };
 }
 
-function buildInvoiceWriteData(userId: string, data: InvoiceFormData) {
-  const totals = computeInvoiceTotals(
-    data.items,
-    { discountType: data.discountType, discountValue: data.discountValue },
-    { taxRate: data.taxRate }
-  )
-
-  const shipping = data.shippingSameAsBilling
-    ? ({
-        name: data.customer.name,
-        phone: data.customer.phone,
-        addressLine: data.customer.addressLine,
-        city: data.customer.city,
-        state: data.customer.state,
-        postalCode: data.customer.postalCode,
-        country: data.customer.country,
-      } satisfies InvoiceShippingDetails)
-    : data.shipping
-
-  return {
-    userId,
-    invoiceNumber: data.invoiceNumber?.trim() || "",
-    status: data.status,
-    amount: totals.total,
-    currency: data.currency,
-    issuedAt: parseDateString(data.issueDate),
-    dueDate: parseDateString(data.dueDate),
-    paidDate: data.status === "Paid" ? new Date() : null,
-    customerName: data.customer.name,
-    sellerDetails: data.seller as unknown as Prisma.InputJsonValue,
-    customerDetails: data.customer as unknown as Prisma.InputJsonValue,
-    shippingDetails: shipping as unknown as Prisma.InputJsonValue,
-    paymentDetails: data.paymentDetails as unknown as Prisma.InputJsonValue,
-    items: totals.items as unknown as Prisma.InputJsonValue,
-    subtotal: totals.subtotal,
-    discountAmount: totals.discountAmount,
-    taxLabel: data.taxLabel || null,
-    taxRate: data.taxRate,
-    taxAmount: totals.taxAmount,
-    amountPaid: data.amountPaid,
-    notes: data.notes || null,
-    terms: data.terms || null,
-    metadata: { source: "manual" } satisfies Prisma.InputJsonObject,
-  }
-}
-
-export async function listInvoicesForUser(
-  userId: string
-): Promise<InvoiceListItem[]> {
+export async function listInvoicesForUser(): Promise<InvoiceListItem[]> {
+  const { userId } = await requireUser();
   const records = await prisma.invoice.findMany({
-    where: { userId },
+    where: { userId, deletedAt: null },
     orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      invoiceNumber: true,
-      customerName: true,
-      status: true,
-      amount: true,
-      currency: true,
-      issuedAt: true,
-      dueDate: true,
-      updatedAt: true,
+    include: {
+      client: { select: { name: true } },
     },
-  })
+  });
 
   return records.map((record) => ({
     id: record.id,
     invoiceNumber: record.invoiceNumber,
-    customerName: record.customerName,
+    customerName: record.client?.name ?? null,
     status: record.status as InvoiceStatusValue,
     amount: Number(record.amount),
     currency: record.currency,
     issuedAt: record.issuedAt,
     dueDate: record.dueDate,
     updatedAt: record.updatedAt,
-  }))
+  }));
 }
 
 export async function getInvoiceDetailForUser(
   userId: string,
-  invoiceId: string
+  invoiceId: string,
 ): Promise<InvoiceDetailData | null> {
   const record = await prisma.invoice.findFirst({
-    where: { id: invoiceId, userId },
-  })
+    where: { id: invoiceId, userId, deletedAt: null },
+    include: {
+      business: true,
+      client: true,
+      items: true,
+      invoiceTaxes: true,
+      payments: true,
+    },
+  });
 
   if (!record) {
-    return null
+    return null;
   }
 
-  return mapInvoiceToDetail(record)
+  return mapInvoiceToDetail(record);
 }
 
-export async function createManualInvoice(
+export type BusinessFormDefaults = {
+  name: string;
+  legalName: string;
+  email: string;
+  phone: string;
+  taxId: string;
+} & AddressFields;
+
+export type ClientOption = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  taxId: string;
+} & AddressFields;
+
+export type InvoiceFormContext = {
+  business: BusinessFormDefaults | null;
+  clients: ClientOption[];
+};
+
+export async function getInvoiceFormContext(
   userId: string,
-  data: InvoiceFormData
-) {
-  const writeData = buildInvoiceWriteData(userId, data)
+): Promise<InvoiceFormContext> {
+  const [business, clients] = await Promise.all([
+    prisma.business.findUnique({ where: { ownerId: userId } }),
+    prisma.client.findMany({
+      where: { business: { ownerId: userId } },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
 
-  return prisma.$transaction(async (tx) => {
-    let invoiceNumber = writeData.invoiceNumber
-
-    if (!invoiceNumber) {
-      const year = writeData.issuedAt.getUTCFullYear()
-      const sequence = await getNextInvoiceNumber(tx, userId, year)
-      invoiceNumber = `INV-${year}-${sequence}`
-    }
-
-    const existing = await tx.invoice.findFirst({
-      where: { userId, invoiceNumber },
-      select: { id: true },
-    })
-
-    if (existing) {
-      throw new InvoiceServiceError(
-        `You already have an invoice numbered ${invoiceNumber}.`,
-        "INVALID_OPERATION"
-      )
-    }
-
-    return tx.invoice.create({
-      data: { ...writeData, invoiceNumber },
-    })
-  })
-}
-
-export async function updateManualInvoice(
-  userId: string,
-  invoiceId: string,
-  data: InvoiceFormData
-) {
-  const existing = await prisma.invoice.findFirst({
-    where: { id: invoiceId, userId },
-    select: { id: true },
-  })
-
-  if (!existing) {
-    throw new InvoiceServiceError("Invoice not found.", "NOT_FOUND")
-  }
-
-  const writeData = buildInvoiceWriteData(userId, data)
-
-  return prisma.$transaction(async (tx) => {
-    if (writeData.invoiceNumber) {
-      const duplicate = await tx.invoice.findFirst({
-        where: {
-          userId,
-          invoiceNumber: writeData.invoiceNumber,
-          id: { not: invoiceId },
-        },
-        select: { id: true },
-      })
-
-      if (duplicate) {
-        throw new InvoiceServiceError(
-          `You already have another invoice numbered ${writeData.invoiceNumber}.`,
-          "INVALID_OPERATION"
-        )
-      }
-    }
-
-    return tx.invoice.update({
-      where: { id: invoiceId },
-      data: writeData,
-    })
-  })
-}
-
-export async function deleteInvoiceForUser(userId: string, invoiceId: string) {
-  const result = await prisma.invoice.deleteMany({
-    where: { id: invoiceId, userId },
-  })
-
-  if (result.count === 0) {
-    throw new InvoiceServiceError("Invoice not found.", "NOT_FOUND")
-  }
-}
-
-export async function updateInvoiceStatusForUser(
-  userId: string,
-  invoiceId: string,
-  status: InvoiceStatusValue
-) {
-  const existing = await prisma.invoice.findFirst({
-    where: { id: invoiceId, userId },
-    select: { id: true },
-  })
-
-  if (!existing) {
-    throw new InvoiceServiceError("Invoice not found.", "NOT_FOUND")
-  }
-
-  await prisma.invoice.update({
-    where: { id: invoiceId },
-    data: {
-      status,
-      paidDate: status === "Paid" ? new Date() : null,
-    },
-  })
+  return {
+    business: business
+      ? {
+          name: business.name,
+          legalName: business.legalName ?? "",
+          email: business.email,
+          phone: business.phone ?? "",
+          taxId: business.taxId ?? "",
+          ...readAddress(business.address),
+        }
+      : null,
+    clients: clients.map((client) => ({
+      id: client.id,
+      name: client.name,
+      email: client.email,
+      phone: client.phone ?? "",
+      taxId: client.taxId ?? "",
+      ...readAddress(client.address),
+    })),
+  };
 }

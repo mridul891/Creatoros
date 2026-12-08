@@ -30,7 +30,7 @@ export default function TermsAndConditionsPage() {
               1. Acceptance of Terms
             </h2>
             <p>
-              By accessing or using NotYetLaunchedOS, you agree to these Terms
+              By accessing or using NotYetLaunched, you agree to these Terms
               and all applicable laws and regulations.
             </p>
           </section>

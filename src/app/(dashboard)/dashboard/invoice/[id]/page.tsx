@@ -1,56 +1,57 @@
-import type { Metadata } from "next"
-import Link from "next/link"
-import { notFound } from "next/navigation"
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 
-import { InvoiceDetailActions } from "@/components/invoices/InvoiceDetailActions"
-import { InvoiceDocument } from "@/components/invoices/InvoiceDocument"
-import { InvoiceStatusBadge } from "@/components/invoices/InvoiceStatusBadge"
-import { Button } from "@/components/ui/button"
-import { requireOnboardedUser } from "@/lib/auth/require-user"
-import { getInvoiceDetailForUser } from "@/server/invoiceService"
-import type { InvoiceDetailData } from "@/types/invoice"
+import { InvoiceDetailActions } from "@/components/invoices/InvoiceDetailActions";
+import { InvoicePdfPreview } from "@/components/invoices/InvoicePdfPreview";
+import { PdfWorkerSetup } from "@/components/invoices/PdfWorkerSetup";
+import { InvoiceStatusBadge } from "@/components/invoices/InvoiceStatusBadge";
+import { Button } from "@/components/ui/button";
+import { requireUser } from "@/lib/auth/require-user";
+import { getInvoiceDetailForUser } from "@/server/invoiceService";
+import type { InvoiceDetailData } from "@/types/invoice";
 import {
   formatInvoiceDate,
   formatInvoiceMoney,
-} from "@/utils/invoiceCalculations"
+} from "@/utils/invoiceCalculations";
 
 export const metadata: Metadata = {
   title: "Invoice",
   alternates: {
     canonical: "/dashboard/invoice/[id]",
   },
-}
+};
 
 function SummaryRow({
   label,
   value,
 }: {
-  label: string
-  value: React.ReactNode
+  label: string;
+  value: React.ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium tabular-nums">{value}</span>
     </div>
-  )
+  );
 }
 
 export default async function InvoiceDetailPage({
   params,
 }: {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string }>;
 }) {
-  const user = await requireOnboardedUser()
-  const { id } = await params
+  const { userId } = await requireUser();
+  const { id } = await params;
 
   const invoice: InvoiceDetailData | null = await getInvoiceDetailForUser(
-    user.id,
-    id
-  )
+    userId,
+    id,
+  );
 
   if (!invoice) {
-    notFound()
+    notFound();
   }
 
   return (
@@ -75,7 +76,7 @@ export default async function InvoiceDetailPage({
               <span>
                 Updated{" "}
                 {formatInvoiceDate(
-                  invoice.updatedAt.toISOString().slice(0, 10)
+                  invoice.updatedAt.toISOString().slice(0, 10),
                 )}
               </span>
             </p>
@@ -85,14 +86,22 @@ export default async function InvoiceDetailPage({
       </header>
 
       <main>
-        <InvoiceDocument invoice={invoice} />
+        <div className="overflow-hidden rounded-xl border bg-muted/40 p-2 shadow-sm sm:p-3">
+          <PdfWorkerSetup>
+            <InvoicePdfPreview
+              model={invoice}
+              filename={invoice.invoiceNumber}
+              showDownload={false}
+            />
+          </PdfWorkerSetup>
+        </div>
 
         <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border bg-card p-4 sm:grid-cols-4">
           <SummaryRow
             label="Subtotal"
             value={formatInvoiceMoney(
               invoice.totals.subtotal,
-              invoice.currency
+              invoice.currency,
             )}
           />
           <SummaryRow
@@ -107,7 +116,7 @@ export default async function InvoiceDetailPage({
             }
             value={formatInvoiceMoney(
               invoice.totals.taxAmount,
-              invoice.currency
+              invoice.currency,
             )}
           />
           <SummaryRow
@@ -130,5 +139,5 @@ export default async function InvoiceDetailPage({
         </div>
       </main>
     </div>
-  )
+  );
 }

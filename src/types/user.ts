@@ -14,11 +14,3 @@ export interface ContactInfo {
   phone: string
   website?: string
 }
-
-export enum CreatorType {
-  Micro = "Micro",
-  Macro = "Macro",
-  Influencer = "Influencer",
-  Brand = "Brand",
-  Other = "Other",
-}

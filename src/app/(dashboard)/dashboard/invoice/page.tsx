@@ -1,21 +1,19 @@
-import type { Metadata } from "next"
-import Link from "next/link"
+import type { Metadata } from "next";
+import Link from "next/link";
 
-import { InvoicesDashboard } from "@/components/invoices/InvoicesDashboard"
-import { Button } from "@/components/ui/button"
-import { requireOnboardedUser } from "@/lib/auth/require-user"
-import { listInvoicesForUser } from "@/server/invoiceService"
+import { InvoicesDashboard } from "@/components/invoices/InvoicesDashboard";
+import { Button } from "@/components/ui/button";
+import { listInvoicesForUser } from "@/server/invoiceService";
 
 export const metadata: Metadata = {
   title: "Invoices",
   alternates: {
     canonical: "/dashboard/invoice",
   },
-}
+};
 
 export default async function DashboardInvoicePage() {
-  const user = await requireOnboardedUser()
-  const invoices = await listInvoicesForUser(user.id)
+  const invoices = await listInvoicesForUser();
 
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
@@ -35,5 +33,5 @@ export default async function DashboardInvoicePage() {
         <InvoicesDashboard invoices={invoices} />
       </main>
     </div>
-  )
+  );
 }

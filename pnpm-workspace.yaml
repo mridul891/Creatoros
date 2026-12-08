@@ -3,6 +3,7 @@ allowBuilds:
   '@posthog/cli': true
   '@prisma/client': true
   '@prisma/engines': true
+  canvas: false
   core-js: true
   esbuild: true
   prisma: true

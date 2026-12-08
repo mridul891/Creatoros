@@ -1,16 +1,11 @@
 import {
-  Agreement02Icon,
-  Calendar01Icon,
+  Mic01Icon,
+  PencilEdit02Icon,
   Robot01Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { DIM } from "./constants"
-import {
-  IMG_FEATURE_CALENDAR,
-  IMG_FEATURE_DASHBOARD,
-  IMG_INVOICING_SCREEN,
-  IMG_PIPELINE_SCREEN,
-} from "./image-urls"
+import { IMG_INVOICING_SCREEN } from "./image-urls"
 import { MarketingPageShell } from "./marketing-page-shell"
 import { SplitSection } from "./split-section"
 import { SubpageHero } from "./subpage-hero"
@@ -21,92 +16,92 @@ export function FeaturesPage() {
     <MarketingPageShell>
       <SubpageHero
         eyebrow="Features"
-        title="Everything creators need to scale with less overhead"
-        body="CreatorOS combines the core tools of a modern creator business into modular workflows that are easy to adopt, simple to manage, and built for measurable growth."
-        primaryCta="Try all features"
-        secondaryCta="See feature walkthrough"
+        title="Everything you need to invoice in seconds"
+        body="Type it, say it, or build it. Every feature is designed to remove friction from the most annoying part of running your business."
+        primaryCta="Create your first invoice"
+        secondaryCta="See how it works"
       />
 
       <ValuePillars
         eyebrow="Core capabilities"
-        title="Designed around the creator revenue lifecycle"
-        body="From planning and publishing to sponsorship operations and invoicing, each feature is built to reduce operational drag and improve consistency."
+        title="Built around how you actually work"
+        body="No accounting degree required. Just tell the platform what you need — it handles the tedious parts while you stay in control."
         pillars={[
           {
-            icon: <HugeiconsIcon icon={Calendar01Icon} size={15} color={DIM} />,
-            title: "Planning & publishing",
-            body: "Align content strategy with campaign timelines using a shared calendar and clear statuses.",
+            icon: <HugeiconsIcon icon={Robot01Icon} size={15} color={DIM} />,
+            title: "AI invoice creation",
+            body: "Describe the invoice in plain English and let AI structure the client, items, taxes, and totals.",
+          },
+          {
+            icon: <HugeiconsIcon icon={Mic01Icon} size={15} color={DIM} />,
+            title: "Voice invoicing",
+            body: "Speak naturally instead of filling out forms. Transcribed, structured, and ready to review.",
           },
           {
             icon: (
-              <HugeiconsIcon icon={Agreement02Icon} size={15} color={DIM} />
+              <HugeiconsIcon icon={PencilEdit02Icon} size={15} color={DIM} />
             ),
-            title: "Deal execution",
-            body: "Manage partnership conversations, approvals, deliverables, and payout readiness in one pipeline.",
-          },
-          {
-            icon: <HugeiconsIcon icon={Robot01Icon} size={15} color={DIM} />,
-            title: "AI assistance",
-            body: "Use automated insights and recommendations to improve performance without heavy manual analysis.",
+            title: "Full control",
+            body: "AI drafts, you decide. Review, edit, and confirm every invoice before it's finalized.",
           },
         ]}
       />
 
       <SplitSection
-        eyebrow="Analytics Dashboard"
-        title="Track channel performance in real time"
-        body="Understand what content performs best with unified visibility into engagement, growth trends, and platform-level outcomes."
+        eyebrow="AI invoice creation"
+        title="Describe it in plain English"
+        body="“Create an invoice for Acme Technologies for a website redesign worth ₹75,000, with 18% GST, due in 15 days.” The platform understands, structures, and calculates — you review."
         bullets={[
-          "Performance views across major channels",
-          "Engagement trend monitoring",
-          "Audience behavior insights",
-          "Actionable weekly recommendations",
+          "Natural-language understanding",
+          "Automatic totals, taxes, and discounts",
+          "Smart client matching and creation",
+          "Editable draft before finalizing",
         ]}
-        img={IMG_FEATURE_DASHBOARD}
-        imgAlt="Feature: analytics dashboard"
+        img={IMG_INVOICING_SCREEN}
+        imgAlt="Feature: AI invoice creation"
       />
 
       <SplitSection
-        eyebrow="Content Calendar"
-        title="Coordinate your publishing workflow"
-        body="Plan upcoming posts, campaign milestones, and team handoffs with a centralized visual calendar that keeps everyone synchronized."
+        eyebrow="Voice invoicing"
+        title="Invoice at the speed of speech"
+        body="Say it out loud and get a structured invoice back. Ideal when you're between meetings, on-site, or just don't want to type."
         bullets={[
-          "Drag-and-drop planning",
-          "Editorial status workflows",
-          "Visibility into upcoming deadlines",
-          "Cross-team collaboration support",
+          "Natural speech input",
+          "Automatic structuring",
+          "Same review step as typed input",
+          "Works wherever you work",
         ]}
-        img={IMG_FEATURE_CALENDAR}
-        imgAlt="Feature: content calendar"
+        img={IMG_INVOICING_SCREEN}
+        imgAlt="Feature: voice invoicing"
         reverse
       />
 
       <SplitSection
-        eyebrow="Sponsorship Pipeline"
-        title="Systematize deal management from lead to paid"
-        body="Keep partnership operations organized with a clear lifecycle for conversations, contracts, approvals, and final payment."
+        eyebrow="Client management"
+        title="Clients, without the repetition"
+        body="Pick an existing client or create a new one inline. Information carries over so you never enter the same details twice."
         bullets={[
-          "Custom stages for each pipeline step",
-          "Deal-level notes and documentation",
-          "Deliverable tracking",
-          "Forecasted revenue visibility",
+          "Inline client selection and creation",
+          "Details reused on every invoice",
+          "Business and client records stay linked",
+          "Less typing, fewer mistakes",
         ]}
-        img={IMG_PIPELINE_SCREEN}
-        imgAlt="Feature: sponsorship pipeline"
+        img={IMG_INVOICING_SCREEN}
+        imgAlt="Feature: client management"
       />
 
       <SplitSection
-        eyebrow="Invoicing"
-        title="Turn completed work into revenue faster"
-        body="Generate polished invoices from live deal records, follow payment status, and reduce delays with built-in reminders."
+        eyebrow="Professional output"
+        title="Invoices that look the part"
+        body="Clean formatting, your business details, line items, taxes, payment terms, and notes — ready to download as PDF or share."
         bullets={[
-          "One-click invoice generation",
-          "Consistent brand presentation",
-          "Payment status tracking",
-          "Automated reminder workflows",
+          "Professional, on-brand layout",
+          "PDF download in one click",
+          "Taxes, discounts, and balances included",
+          "Payment details on every invoice",
         ]}
         img={IMG_INVOICING_SCREEN}
-        imgAlt="Feature: invoicing"
+        imgAlt="Feature: professional invoices"
         reverse
       />
     </MarketingPageShell>

@@ -121,3 +121,11 @@ export function formatInvoiceDate(value: string | null | undefined) {
     year: "numeric",
   })
 }
+
+/** Parses a `YYYY-MM-DD` form date as UTC midnight. */
+export function parseDateString(value: string) {
+  return new Date(`${value}T00:00:00.000Z`)
+}
+
+
+

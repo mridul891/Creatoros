@@ -1,18 +1,14 @@
 "use client"
 
-import { zodResolver } from "@hookform/resolvers/zod"
 import { useRouter } from "next/navigation"
 import { useMemo, useRef, useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { toast } from "sonner"
-
 import {
-  createInvoiceAction,
-  updateInvoiceAction,
+  createInvoice,
+  saveInvoice,
 } from "@/app/actions/invoiceActions"
-import { InvoiceDocument } from "@/components/invoices/InvoiceDocument"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -24,202 +20,22 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  INVOICE_CURRENCIES,
-  INVOICE_STATUSES,
-  type InvoiceFormData,
-  type InvoiceFormInput,
-  invoiceFormSchema,
-} from "@/schemas/invoice"
-import type { InvoiceDetailData } from "@/types/invoice"
-import {
-  computeBalanceDue,
-  computeInvoiceTotals,
-  formatInvoiceMoney,
-} from "@/utils/invoiceCalculations"
-
-const CURRENCY_LABELS: Record<string, string> = {
-  INR: "INR — ₹",
-  USD: "USD — $",
-  EUR: "EUR — €",
-  GBP: "GBP — £",
-  AUD: "AUD — A$",
-  CAD: "CAD — C$",
-  AED: "AED",
-  SGD: "SGD — S$",
-}
-
-function toDateStringOffset(days: number) {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-  return date.toISOString().slice(0, 10)
-}
-
-export function defaultInvoiceFormValues(): InvoiceFormInput {
-  return {
-    invoiceNumber: "",
-    status: "Draft",
-    currency: "INR",
-    issueDate: toDateStringOffset(0),
-    dueDate: toDateStringOffset(15),
-    seller: {
-      businessName: "",
-      name: "",
-      email: "",
-      phone: "",
-      addressLine: "",
-      city: "",
-      state: "",
-      postalCode: "",
-      country: "India",
-      taxId: "",
-      logoUrl: "",
-      website: "",
-    },
-    customer: {
-      name: "",
-      email: "",
-      phone: "",
-      addressLine: "",
-      city: "",
-      state: "",
-      postalCode: "",
-      country: "",
-      taxId: "",
-    },
-    shippingSameAsBilling: true,
-    shipping: {
-      name: "",
-      phone: "",
-      addressLine: "",
-      city: "",
-      state: "",
-      postalCode: "",
-      country: "",
-    },
-    items: [
-      {
-        id: crypto.randomUUID(),
-        name: "",
-        description: "",
-        quantity: 1,
-        unitPrice: 0,
-        discountPercent: 0,
-      },
-    ],
-    discountType: "none",
-    discountValue: 0,
-    taxLabel: "GST",
-    taxRate: 0,
-    amountPaid: 0,
-    paymentDetails: {
-      accountName: "",
-      accountNumber: "",
-      ifscOrSwift: "",
-      bankName: "",
-      upiOrPaypal: "",
-    },
-    notes: "",
-    terms: "",
-  }
-}
-
-export function invoiceDetailToFormValues(
-  invoice: InvoiceDetailData
-): InvoiceFormInput {
-  return {
-    invoiceNumber: invoice.invoiceNumber,
-    status: invoice.status,
-    currency: invoice.currency as InvoiceFormInput["currency"],
-    issueDate: invoice.issuedAt,
-    dueDate: invoice.dueDate ?? invoice.issuedAt,
-    seller: { ...invoice.seller },
-    customer: { ...invoice.customer },
-    shippingSameAsBilling: invoice.shippingSameAsBilling || !invoice.shipping,
-    shipping: invoice.shipping
-      ? { ...invoice.shipping }
-      : {
-          name: "",
-          phone: "",
-          addressLine: "",
-          city: "",
-          state: "",
-          postalCode: "",
-          country: "",
-        },
-    items: invoice.items.map((item) => ({
-      id: item.id,
-      name: item.name,
-      description: item.description,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-      discountPercent: item.discountPercent,
-    })),
-    discountType: invoice.discountType,
-    discountValue: invoice.discountValue,
-    taxLabel: invoice.taxLabel,
-    taxRate: invoice.taxRate,
-    amountPaid: invoice.amountPaid,
-    paymentDetails: { ...invoice.paymentDetails },
-    notes: invoice.notes,
-    terms: invoice.terms,
-  }
-}
-
-function normalizeSeller(
-  input: InvoiceFormInput["seller"] | undefined
-): InvoiceDetailData["seller"] {
-  return {
-    businessName: input?.businessName ?? "",
-    logoUrl: input?.logoUrl ?? "",
-    website: input?.website ?? "",
-    name: input?.name ?? "",
-    email: input?.email ?? "",
-    phone: input?.phone ?? "",
-    addressLine: input?.addressLine ?? "",
-    city: input?.city ?? "",
-    state: input?.state ?? "",
-    postalCode: input?.postalCode ?? "",
-    country: input?.country ?? "",
-    taxId: input?.taxId ?? "",
-  }
-}
-
-function normalizeCustomer(
-  input: InvoiceFormInput["customer"] | undefined
-): InvoiceDetailData["customer"] {
-  return {
-    name: input?.name ?? "",
-    email: input?.email ?? "",
-    phone: input?.phone ?? "",
-    addressLine: input?.addressLine ?? "",
-    city: input?.city ?? "",
-    state: input?.state ?? "",
-    postalCode: input?.postalCode ?? "",
-    country: input?.country ?? "",
-    taxId: input?.taxId ?? "",
-  }
-}
-
-function normalizeShipping(
-  input: InvoiceFormInput["shipping"] | undefined
-): NonNullable<InvoiceDetailData["shipping"]> {
-  return {
-    name: input?.name ?? "",
-    phone: input?.phone ?? "",
-    addressLine: input?.addressLine ?? "",
-    city: input?.city ?? "",
-    state: input?.state ?? "",
-    postalCode: input?.postalCode ?? "",
-    country: input?.country ?? "",
-  }
-}
+import { InvoicePdfPreview } from "@/components/invoices/InvoicePdfPreview"
+import { PdfWorkerSetup } from "@/components/invoices/PdfWorkerSetup"
+import type { InvoicePdfModel } from "@/components/invoices/InvoicePdfTemplate"
+import type {
+  BusinessFormDefaults,
+  ClientOption,
+} from "@/server/invoiceService"
+import type {
+  InvoiceDetailData,
+  InvoiceStatusValue,
+} from "@/types/invoice"
 
 type SectionProps = {
   title: string
   description?: string
   children: React.ReactNode
-  defaultOpen?: boolean
 }
 
 function Section({ title, description, children }: SectionProps) {
@@ -227,10 +43,12 @@ function Section({ title, description, children }: SectionProps) {
     <section className="rounded-xl border bg-card">
       <div className="border-b px-4 py-3">
         <h2 className="font-semibold text-sm tracking-[-0.01em]">{title}</h2>
+
         {description ? (
           <p className="mt-0.5 text-muted-foreground text-xs">{description}</p>
         ) : null}
       </div>
+
       <div className="space-y-4 p-4">{children}</div>
     </section>
   )
@@ -240,704 +58,849 @@ function FieldGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
 }
 
-const inputProps = { className: "bg-background" }
+const inputProps = {
+  className: "bg-background",
+}
+
+type ItemField = {
+  description: string
+  quantity: number
+  unitPrice: number
+}
+
+type TaxField = {
+  id: string
+  label: string
+  rate: number
+}
+
+type EditorValues = {
+  invoiceNumber: string
+  status: InvoiceStatusValue
+  currency: string
+  issueDate: string
+  dueDate: string
+  clientId: string | null
+  seller: {
+    businessName: string
+    name: string
+    email: string
+    phone: string
+    addressLine: string
+    city: string
+    state: string
+    postalCode: string
+    country: string
+    taxId: string
+  }
+  customer: {
+    name: string
+    email: string
+    phone: string
+    addressLine: string
+    city: string
+    state: string
+    postalCode: string
+    country: string
+    taxId: string
+  }
+  items: ItemField[]
+  taxes: TaxField[]
+  amountPaid: number
+  paymentDetails: {
+    accountName: string
+    accountNumber: string
+    ifscOrSwift: string
+    bankName: string
+    upiOrPaypal: string
+  }
+  notes: string
+  terms: string
+}
+
+function toDateInput(value: string | null | undefined, fallback: Date) {
+  if (value) return value.slice(0, 10)
+  return fallback.toISOString().slice(0, 10)
+}
+
+function detailToDefaults(detail: InvoiceDetailData): EditorValues {
+  const today = new Date()
+  return {
+    invoiceNumber: detail.invoiceNumber,
+    status: detail.status,
+    currency: detail.currency,
+    issueDate: toDateInput(detail.issuedAt, today),
+    dueDate: toDateInput(
+      detail.dueDate,
+      new Date(today.getTime() + 14 * 24 * 60 * 60 * 1000)
+    ),
+    clientId: null,
+    seller: {
+      businessName: detail.seller.businessName,
+      name: detail.seller.name,
+      email: detail.seller.email,
+      phone: detail.seller.phone,
+      addressLine: detail.seller.addressLine,
+      city: detail.seller.city,
+      state: detail.seller.state,
+      postalCode: detail.seller.postalCode,
+      country: detail.seller.country,
+      taxId: detail.seller.taxId,
+    },
+    customer: {
+      name: detail.customer.name,
+      email: detail.customer.email,
+      phone: detail.customer.phone,
+      addressLine: detail.customer.addressLine,
+      city: detail.customer.city,
+      state: detail.customer.state,
+      postalCode: detail.customer.postalCode,
+      country: detail.customer.country,
+      taxId: detail.customer.taxId,
+    },
+    items: detail.items.map((item) => ({
+      description: item.description || item.name,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+    })),
+    taxes:
+      detail.taxRate > 0
+        ? [
+            {
+              id: "tax-0",
+              label: detail.taxLabel || "Tax",
+              rate: detail.taxRate,
+            },
+          ]
+        : [],
+    amountPaid: detail.amountPaid,
+    paymentDetails: { ...detail.paymentDetails },
+    notes: detail.notes,
+    terms: detail.terms,
+  }
+}
+
+function createDefaults(
+  business: BusinessFormDefaults | null,
+  initialData?: Partial<EditorValues>
+): EditorValues {
+  const today = new Date()
+  return {
+    invoiceNumber: initialData?.invoiceNumber ?? "",
+    status: initialData?.status ?? "Draft",
+    currency: initialData?.currency ?? "INR",
+    issueDate: initialData?.issueDate ?? today.toISOString().slice(0, 10),
+    dueDate:
+      initialData?.dueDate ??
+      new Date(today.getTime() + 14 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10),
+    clientId: null,
+    seller: {
+      businessName: business?.name ?? initialData?.seller?.businessName ?? "",
+      name: initialData?.seller?.name ?? "",
+      email: business?.email ?? initialData?.seller?.email ?? "",
+      phone: business?.phone ?? initialData?.seller?.phone ?? "",
+      addressLine:
+        business?.addressLine ?? initialData?.seller?.addressLine ?? "",
+      city: business?.city ?? initialData?.seller?.city ?? "",
+      state: business?.state ?? initialData?.seller?.state ?? "",
+      postalCode: business?.postalCode ?? initialData?.seller?.postalCode ?? "",
+      country: business?.country ?? initialData?.seller?.country ?? "",
+      taxId: business?.taxId ?? initialData?.seller?.taxId ?? "",
+    },
+    customer: {
+      name: initialData?.customer?.name ?? "",
+      email: initialData?.customer?.email ?? "",
+      phone: initialData?.customer?.phone ?? "",
+      addressLine: initialData?.customer?.addressLine ?? "",
+      city: initialData?.customer?.city ?? "",
+      state: initialData?.customer?.state ?? "",
+      postalCode: initialData?.customer?.postalCode ?? "",
+      country: initialData?.customer?.country ?? "",
+      taxId: initialData?.customer?.taxId ?? "",
+    },
+    items: initialData?.items ?? [
+      { description: "", quantity: 1, unitPrice: 0 },
+    ],
+    taxes: initialData?.taxes ?? [],
+    amountPaid: initialData?.amountPaid ?? 0,
+    paymentDetails: {
+      accountName: initialData?.paymentDetails?.accountName ?? "",
+      accountNumber: initialData?.paymentDetails?.accountNumber ?? "",
+      ifscOrSwift: initialData?.paymentDetails?.ifscOrSwift ?? "",
+      bankName: initialData?.paymentDetails?.bankName ?? "",
+      upiOrPaypal: initialData?.paymentDetails?.upiOrPaypal ?? "",
+    },
+    notes:
+      initialData?.notes ??
+      "Thank you for your business. Please make the payment by the due date.",
+    terms: initialData?.terms ?? "",
+  }
+}
+
+function round2(value: number) {
+  return Math.round((Number.isFinite(value) ? value : 0) * 100) / 100
+}
 
 export function InvoiceEditor({
-  mode,
+  initialData,
+  mode = "create",
   invoiceId,
   initialInvoice,
+  clients = [],
+  business = null,
 }: {
-  mode: "create" | "edit"
+  initialData?: Partial<EditorValues>
+  mode?: "create" | "edit"
   invoiceId?: string
   initialInvoice?: InvoiceDetailData | null
+  clients?: ClientOption[]
+  business?: BusinessFormDefaults | null
 }) {
   const router = useRouter()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [isDownloading, setIsDownloading] = useState(false)
+  const taxCounter = useRef(0)
+  const [isSaving, setIsSaving] = useState(false)
 
-  const form = useForm<InvoiceFormInput, unknown, InvoiceFormData>({
-    resolver: zodResolver(invoiceFormSchema),
+  const form = useForm<EditorValues>({
     defaultValues: initialInvoice
-      ? invoiceDetailToFormValues(initialInvoice)
-      : defaultInvoiceFormValues(),
-    mode: "onBlur",
+      ? detailToDefaults(initialInvoice)
+      : createDefaults(business, initialData),
   })
 
-  const { register, control, watch, setValue, formState } = form
-  const { errors } = formState
+  const { register, handleSubmit, setValue, watch, control } = form
 
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "items",
-  })
+  const {
+    fields: itemFields,
+    append: appendItem,
+    remove: removeItem,
+  } = useFieldArray({ control, name: "items" })
 
-  const values = watch()
+  const {
+    fields: taxFields,
+    append: appendTax,
+    remove: removeTax,
+  } = useFieldArray({ control, name: "taxes" })
 
-  const preview = useMemo(() => {
-    const safeItems = (values.items ?? []).map((item) => ({
-      id: item.id || crypto.randomUUID(),
-      name: item.name ?? "",
-      description: item.description ?? "",
-      quantity: Number(item.quantity) || 0,
-      unitPrice: Number(item.unitPrice) || 0,
-      discountPercent: Number(item.discountPercent) || 0,
+  const watchedItems = watch("items")
+  const watchedTaxes = watch("taxes")
+  const watchedCurrency = watch("currency")
+  const watchedClientId = watch("clientId")
+  const watchedSeller = watch("seller")
+  const watchedCustomer = watch("customer")
+  const watchedPaymentDetails = watch("paymentDetails")
+  const watchedNotes = watch("notes")
+  const watchedTerms = watch("terms")
+  const watchedInvoiceNumber = watch("invoiceNumber")
+  const watchedIssueDate = watch("issueDate")
+  const watchedDueDate = watch("dueDate")
+  const watchedAmountPaid = watch("amountPaid")
+  const watchedStatus = watch("status")
+
+  const totals = useMemo(() => {
+    const subtotal = round2(
+      (watchedItems ?? []).reduce(
+        (sum, item) =>
+          sum +
+          Math.max(0, Number(item.quantity) || 0) *
+            Math.max(0, Number(item.unitPrice) || 0),
+        0
+      )
+    )
+    const taxRows = (watchedTaxes ?? []).map((tax) => ({
+      ...tax,
+      amount: round2((subtotal * Math.max(Number(tax.rate) || 0, 0)) / 100),
+    }))
+    const taxAmount = round2(taxRows.reduce((sum, t) => sum + t.amount, 0))
+    return {
+      subtotal,
+      taxAmount,
+      total: round2(subtotal + taxAmount),
+      taxRows,
+    }
+  }, [watchedItems, watchedTaxes])
+
+  const pdfModel = useMemo<InvoicePdfModel>(() => {
+    const currency = watchedCurrency || "USD"
+    const amountPaid = Math.max(0, Number(watchedAmountPaid) || 0)
+    const validTaxes = (watchedTaxes ?? []).map((tax) => ({
+      ...tax,
+      label: tax.label.trim() || "Tax",
     }))
 
-    const totals = computeInvoiceTotals(
-      safeItems,
-      {
-        discountType: values.discountType ?? "none",
-        discountValue: Number(values.discountValue) || 0,
+    return {
+      invoiceNumber: watchedInvoiceNumber || "",
+      currency,
+      status: watchedStatus,
+      issuedAt: watchedIssueDate,
+      dueDate: watchedDueDate || null,
+      seller: { ...watchedSeller, logoUrl: "", website: "" },
+      customer: watchedCustomer,
+      shipping: null,
+      shippingSameAsBilling: true,
+      items: (watchedItems ?? [])
+        .filter((item) => item.description.trim())
+        .map((item, index) => {
+          const quantity = Math.max(0, Number(item.quantity) || 0)
+          const unitPrice = Math.max(0, Number(item.unitPrice) || 0)
+          return {
+            id: `draft-${index}`,
+            name: item.description,
+            description: "",
+            quantity,
+            unitPrice,
+            discountPercent: 0,
+            lineSubtotal: round2(quantity * unitPrice),
+            lineDiscount: 0,
+            lineTotal: round2(quantity * unitPrice),
+          }
+        }),
+      discountType: "none",
+      discountValue: 0,
+      taxLabel: validTaxes.map((tax) => tax.label).join(" + "),
+      taxRate: validTaxes.reduce(
+        (sum, tax) => sum + Math.max(0, Number(tax.rate) || 0),
+        0
+      ),
+      totals: {
+        subtotal: totals.subtotal,
+        discountAmount: 0,
+        taxableAmount: totals.subtotal,
+        taxAmount: totals.taxAmount,
+        total: totals.total,
       },
-      { taxRate: Number(values.taxRate) || 0 }
+      amountPaid,
+      balanceDue: round2(Math.max(totals.total - amountPaid, 0)),
+      notes: watchedNotes,
+      terms: watchedTerms,
+      paymentDetails: watchedPaymentDetails,
+    }
+  }, [
+    watchedCurrency,
+    watchedStatus,
+    watchedAmountPaid,
+    watchedTaxes,
+    watchedInvoiceNumber,
+    watchedIssueDate,
+    watchedDueDate,
+    watchedSeller,
+    watchedCustomer,
+    watchedPaymentDetails,
+    watchedNotes,
+    watchedTerms,
+    watchedItems,
+    totals,
+  ])
+
+  function handleClientSelect(clientId: string) {
+    if (!clientId) {
+      setValue("clientId", null)
+      return
+    }
+    const client = clients.find((c) => c.id === clientId)
+    if (!client) return
+    setValue("clientId", client.id)
+    setValue("customer.name", client.name)
+    setValue("customer.email", client.email)
+    setValue("customer.phone", client.phone)
+    setValue("customer.addressLine", client.addressLine)
+    setValue("customer.city", client.city)
+    setValue("customer.state", client.state)
+    setValue("customer.postalCode", client.postalCode)
+    setValue("customer.country", client.country)
+    setValue("customer.taxId", client.taxId)
+  }
+
+  const onSubmit = async (data: EditorValues) => {
+    const validItems = (data.items ?? []).filter(
+      (item) => item.description.trim() && (Number(item.quantity) || 0) > 0
     )
 
-    const amountPaid = Number(values.amountPaid) || 0
-
-    const paymentDetails = {
-      accountName: values.paymentDetails?.accountName ?? "",
-      accountNumber: values.paymentDetails?.accountNumber ?? "",
-      ifscOrSwift: values.paymentDetails?.ifscOrSwift ?? "",
-      bankName: values.paymentDetails?.bankName ?? "",
-      upiOrPaypal: values.paymentDetails?.upiOrPaypal ?? "",
+    if (!data.customer.name.trim()) {
+      toast.error("Please enter the customer name.")
+      return
     }
 
-    const seller = normalizeSeller(values.seller)
-    const customer = normalizeCustomer(values.customer)
-
-    return {
-      invoiceNumber: values.invoiceNumber || "(draft)",
-      currency: values.currency ?? "INR",
-      issuedAt: values.issueDate ?? toDateStringOffset(0),
-      dueDate: values.dueDate || null,
-      seller,
-      customer,
-      shipping:
-        values.shippingSameAsBilling || !values.shipping
-          ? null
-          : normalizeShipping(values.shipping),
-      shippingSameAsBilling: values.shippingSameAsBilling ?? true,
-      items: totals.items,
-      discountType: values.discountType ?? "none",
-      discountValue: Number(values.discountValue) || 0,
-      taxLabel: values.taxLabel ?? "",
-      taxRate: Number(values.taxRate) || 0,
-      totals: totals,
-      amountPaid,
-      balanceDue: computeBalanceDue(totals.total, amountPaid),
-      notes: values.notes ?? "",
-      terms: values.terms ?? "",
-      paymentDetails,
+    if (validItems.length === 0) {
+      toast.error("Add at least one line item with a description and quantity.")
+      return
     }
-  }, [values])
 
-  async function onSubmit(data: InvoiceFormData) {
-    setIsSubmitting(true)
-
+    setIsSaving(true)
     try {
+      const payload = {
+        invoiceNumber: data.invoiceNumber.trim(),
+        status: data.status,
+        currency: data.currency,
+        issueDate: data.issueDate,
+        dueDate: data.dueDate || null,
+        seller: data.seller,
+        clientId: data.clientId,
+        customer: data.customer,
+        items: validItems.map((item) => ({
+          description: item.description.trim(),
+          quantity: Number(item.quantity) || 0,
+          unitPrice: Number(item.unitPrice) || 0,
+        })),
+        taxes: (data.taxes ?? []).map((tax) => ({
+          label: tax.label.trim() || "Tax",
+          rate: Number(tax.rate) || 0,
+        })),
+        amountPaid: Number(data.amountPaid) || 0,
+        paymentDetails: data.paymentDetails,
+        notes: data.notes,
+        terms: data.terms,
+      }
+
       const result =
-        mode === "create"
-          ? await createInvoiceAction(data)
-          : await updateInvoiceAction(invoiceId ?? "", data)
+        mode === "edit" && invoiceId
+          ? await saveInvoice(invoiceId, payload)
+          : await createInvoice(payload)
 
       if (result.status === "error") {
         toast.error(result.message)
         return
       }
 
-      toast.success(
-        mode === "create"
-          ? `Invoice ${data.invoiceNumber || ""} created.`
-          : "Invoice updated."
-      )
+      toast.success(mode === "edit" ? "Invoice updated." : "Invoice created.")
       router.push(`/dashboard/invoice/${result.invoiceId}`)
+      router.refresh()
     } catch {
       toast.error("Something went wrong. Please try again.")
     } finally {
-      setIsSubmitting(false)
+      setIsSaving(false)
     }
   }
-
-  async function handleDownloadPreview() {
-    setIsDownloading(true)
-    try {
-      const { downloadInvoicePdf } = await import("@/utils/downloadInvoicePdf")
-      await downloadInvoicePdf(
-        preview,
-        values.invoiceNumber?.trim() || "invoice-draft"
-      )
-      toast.success("Invoice PDF downloaded.")
-    } catch {
-      toast.error("Could not generate the PDF. Please try again.")
-    } finally {
-      setIsDownloading(false)
-    }
-  }
-
-  function handleLogoChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    if (file.size > 900_000) {
-      toast.error("Logo too large — use one under 900 KB.")
-      return
-    }
-
-    const reader = new FileReader()
-    reader.onload = () => {
-      setValue("seller.logoUrl", String(reader.result))
-    }
-    reader.readAsDataURL(file)
-  }
-
-  const sellerError = errors.seller
-  const customerError = errors.customer
 
   return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="flex flex-col gap-6"
-    >
+    <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
+      {/* =========================
+      TOP ACTIONS
+  ========================== */}
+      <div className="flex shrink-0 items-center justify-end gap-2">
+        <Button type="submit" disabled={isSaving}>
+          {isSaving
+            ? "Saving…"
+            : mode === "edit"
+              ? "Save Changes"
+              : "Save Invoice"}
+        </Button>
+      </div>
+
+      {/* =========================
+      MAIN LAYOUT
+  ========================== */}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-        {/* Left: form sections */}
+        {/* =====================================================
+        LEFT — FORM
+    ====================================================== */}
         <div className="flex flex-col gap-4">
+          {/* =========================
+          INVOICE DETAILS
+      ========================== */}
           <Section title="Invoice details">
             <FieldGrid>
               <div className="space-y-1.5">
                 <Label htmlFor="invoiceNumber">Invoice number</Label>
+
                 <Input
                   id="invoiceNumber"
                   placeholder="Auto-generated if left blank"
-                  {...register("invoiceNumber")}
                   {...inputProps}
+                  {...register("invoiceNumber")}
                 />
-                {errors.invoiceNumber ? (
-                  <p className="text-destructive text-xs">
-                    {errors.invoiceNumber.message}
-                  </p>
-                ) : null}
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="currency">Currency</Label>
-                <ControllerWrapper
-                  value={values.currency ?? "INR"}
-                  onChange={(value) =>
-                    setValue("currency", value as InvoiceFormData["currency"], {
-                      shouldDirty: true,
-                    })
-                  }
-                  options={INVOICE_CURRENCIES.map((code) => ({
-                    value: code,
-                    label: CURRENCY_LABELS[code] ?? code,
-                  }))}
-                />
+                <Label>Currency</Label>
+
+                <Select
+                  value={watch("currency")}
+                  onValueChange={(value) => setValue("currency", value)}
+                >
+                  <SelectTrigger className="w-full bg-background">
+                    <SelectValue placeholder="Select currency" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="INR">INR — ₹</SelectItem>
+                    <SelectItem value="USD">USD — $</SelectItem>
+                    <SelectItem value="EUR">EUR — €</SelectItem>
+                    <SelectItem value="GBP">GBP — £</SelectItem>
+                    <SelectItem value="AUD">AUD — A$</SelectItem>
+                    <SelectItem value="CAD">CAD — C$</SelectItem>
+                    <SelectItem value="AED">AED</SelectItem>
+                    <SelectItem value="SGD">SGD — S$</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="issueDate">Invoice date</Label>
+
                 <Input
                   id="issueDate"
                   type="date"
-                  {...register("issueDate")}
                   {...inputProps}
+                  {...register("issueDate")}
                 />
-                {errors.issueDate ? (
-                  <p className="text-destructive text-xs">
-                    {errors.issueDate.message}
-                  </p>
-                ) : null}
               </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="dueDate">Due date</Label>
+
                 <Input
                   id="dueDate"
                   type="date"
-                  {...register("dueDate")}
                   {...inputProps}
+                  {...register("dueDate")}
                 />
-                {errors.dueDate ? (
-                  <p className="text-destructive text-xs">
-                    {errors.dueDate.message}
-                  </p>
-                ) : null}
               </div>
+
               <div className="space-y-1.5">
                 <Label>Status</Label>
-                <ControllerWrapper
-                  value={values.status ?? "Draft"}
-                  onChange={(value) =>
-                    setValue("status", value as InvoiceFormData["status"], {
-                      shouldDirty: true,
-                    })
+
+                <Select
+                  value={watch("status")}
+                  onValueChange={(value) =>
+                    setValue("status", value as InvoiceStatusValue)
                   }
-                  options={INVOICE_STATUSES.map((status) => ({
-                    value: status,
-                    label: status.replace(/([a-z])([A-Z])/g, "$1 $2"),
-                  }))}
-                />
+                >
+                  <SelectTrigger className="w-full bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="Draft">Draft</SelectItem>
+                    <SelectItem value="Sent">Sent</SelectItem>
+                    <SelectItem value="Paid">Paid</SelectItem>
+                    <SelectItem value="PartiallyPaid">
+                      Partially Paid
+                    </SelectItem>
+                    <SelectItem value="Unpaid">Unpaid</SelectItem>
+                    <SelectItem value="Overdue">Overdue</SelectItem>
+                    <SelectItem value="Archived">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </FieldGrid>
           </Section>
 
+          {/* =========================
+          YOUR BUSINESS
+      ========================== */}
           <Section
             title="Your business"
             description="Shown as the sender on the invoice."
           >
             <FieldGrid>
               <div className="space-y-1.5">
-                <Label htmlFor="seller.businessName">Business name</Label>
+                <Label htmlFor="seller-businessName">Business name</Label>
+
                 <Input
-                  id="seller.businessName"
+                  id="seller-businessName"
+                  {...inputProps}
                   {...register("seller.businessName")}
-                  {...inputProps}
                 />
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="seller.name">Your name</Label>
+                <Label htmlFor="seller-name">Contact name</Label>
+
                 <Input
-                  id="seller.name"
+                  id="seller-name"
+                  {...inputProps}
                   {...register("seller.name")}
-                  {...inputProps}
                 />
-                {sellerError?.name ? (
-                  <p className="text-destructive text-xs">
-                    {sellerError.name.message}
-                  </p>
-                ) : null}
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="seller.email">Email</Label>
+                <Label htmlFor="seller-email">Email</Label>
+
                 <Input
-                  id="seller.email"
+                  id="seller-email"
                   type="email"
+                  {...inputProps}
                   {...register("seller.email")}
-                  {...inputProps}
                 />
-                {sellerError?.email ? (
-                  <p className="text-destructive text-xs">
-                    {sellerError.email.message}
-                  </p>
-                ) : null}
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="seller.phone">Phone</Label>
+                <Label htmlFor="seller-phone">Phone</Label>
+
                 <Input
-                  id="seller.phone"
+                  id="seller-phone"
+                  {...inputProps}
                   {...register("seller.phone")}
-                  {...inputProps}
                 />
               </div>
+
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="seller.addressLine">Address</Label>
+                <Label htmlFor="seller-address">Address</Label>
+
                 <Input
-                  id="seller.addressLine"
+                  id="seller-address"
                   placeholder="Street and area"
-                  {...register("seller.addressLine")}
                   {...inputProps}
+                  {...register("seller.addressLine")}
                 />
               </div>
+
               <FieldGrid>
                 <div className="space-y-1.5">
-                  <Label htmlFor="seller.city">City</Label>
-                  <Input
-                    id="seller.city"
-                    {...register("seller.city")}
-                    {...inputProps}
-                  />
+                  <Label>City</Label>
+                  <Input {...inputProps} {...register("seller.city")} />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="seller.state">State / region</Label>
-                  <Input
-                    id="seller.state"
-                    {...register("seller.state")}
-                    {...inputProps}
-                  />
+                  <Label>State / region</Label>
+                  <Input {...inputProps} {...register("seller.state")} />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="seller.postalCode">PIN / ZIP</Label>
-                  <Input
-                    id="seller.postalCode"
-                    {...register("seller.postalCode")}
-                    {...inputProps}
-                  />
+                  <Label>PIN / ZIP</Label>
+                  <Input {...inputProps} {...register("seller.postalCode")} />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="seller.country">Country</Label>
-                  <Input
-                    id="seller.country"
-                    {...register("seller.country")}
-                    {...inputProps}
-                  />
+                  <Label>Country</Label>
+                  <Input {...inputProps} {...register("seller.country")} />
                 </div>
               </FieldGrid>
+
               <div className="space-y-1.5">
-                <Label htmlFor="seller.taxId">Tax ID (PAN / GSTIN / VAT)</Label>
+                <Label htmlFor="seller-taxId">Tax ID (PAN / GSTIN / VAT)</Label>
+
                 <Input
-                  id="seller.taxId"
+                  id="seller-taxId"
+                  {...inputProps}
                   {...register("seller.taxId")}
-                  {...inputProps}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="seller.website">Website</Label>
-                <Input
-                  id="seller.website"
-                  {...register("seller.website")}
-                  {...inputProps}
                 />
               </div>
             </FieldGrid>
-
-            <div className="space-y-1.5">
-              <Label>Logo</Label>
-              <div className="flex items-center gap-3">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleLogoChange}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Upload logo
-                </Button>
-                {values.seller?.logoUrl ? (
-                  <>
-                    {/* biome-ignore lint/performance/noImgElement: logo is a user-uploaded data URL */}
-                    <img
-                      src={values.seller.logoUrl}
-                      alt="Logo preview"
-                      className="h-9 w-auto max-w-[120px] object-contain"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => setValue("seller.logoUrl", "")}
-                    >
-                      Remove
-                    </Button>
-                  </>
-                ) : (
-                  <span className="text-muted-foreground text-xs">
-                    Optional
-                  </span>
-                )}
-              </div>
-            </div>
           </Section>
 
+          {/* =========================
+          BILL TO
+      ========================== */}
           <Section title="Bill to" description="Who receives this invoice.">
+            {clients.length > 0 ? (
+              <div className="space-y-1.5">
+                <Label>Saved client (optional)</Label>
+
+                <Select
+                  value={watchedClientId ?? ""}
+                  onValueChange={handleClientSelect}
+                >
+                  <SelectTrigger className="w-full bg-background">
+                    <SelectValue placeholder="Select a saved client or enter details below" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {clients.map((client) => (
+                      <SelectItem key={client.id} value={client.id}>
+                        {client.name} — {client.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <p className="text-muted-foreground text-xs">
+                  {watchedClientId
+                    ? "Using saved client. Edit any field to create a new client instead."
+                    : "Pick a saved client to autofill, or fill in the details to create a new one."}
+                </p>
+              </div>
+            ) : null}
+
             <FieldGrid>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="customer.name">Customer or brand *</Label>
+                <Label htmlFor="customer-name">Customer or brand *</Label>
+
                 <Input
-                  id="customer.name"
-                  {...register("customer.name")}
+                  id="customer-name"
                   {...inputProps}
+                  {...register("customer.name", {
+                    onChange: () => setValue("clientId", null),
+                  })}
                 />
-                {customerError?.name ? (
-                  <p className="text-destructive text-xs">
-                    {customerError.name.message}
-                  </p>
-                ) : null}
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="customer.email">Email</Label>
+                <Label htmlFor="customer-email">Email</Label>
+
                 <Input
-                  id="customer.email"
+                  id="customer-email"
                   type="email"
-                  {...register("customer.email")}
                   {...inputProps}
+                  {...register("customer.email", {
+                    onChange: () => setValue("clientId", null),
+                  })}
                 />
-                {customerError?.email ? (
-                  <p className="text-destructive text-xs">
-                    {customerError.email.message}
-                  </p>
-                ) : null}
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="customer.phone">Phone</Label>
+                <Label htmlFor="customer-phone">Phone</Label>
+
                 <Input
-                  id="customer.phone"
-                  {...register("customer.phone")}
+                  id="customer-phone"
                   {...inputProps}
+                  {...register("customer.phone", {
+                    onChange: () => setValue("clientId", null),
+                  })}
                 />
               </div>
+
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="customer.addressLine">Address</Label>
+                <Label htmlFor="customer-address">Address</Label>
+
                 <Input
-                  id="customer.addressLine"
-                  {...register("customer.addressLine")}
+                  id="customer-address"
                   {...inputProps}
+                  {...register("customer.addressLine", {
+                    onChange: () => setValue("clientId", null),
+                  })}
                 />
               </div>
+
               <FieldGrid>
                 <div className="space-y-1.5">
-                  <Label htmlFor="customer.city">City</Label>
+                  <Label>City</Label>
                   <Input
-                    id="customer.city"
-                    {...register("customer.city")}
                     {...inputProps}
+                    {...register("customer.city", {
+                      onChange: () => setValue("clientId", null),
+                    })}
                   />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="customer.state">State / region</Label>
+                  <Label>State / region</Label>
                   <Input
-                    id="customer.state"
-                    {...register("customer.state")}
                     {...inputProps}
+                    {...register("customer.state", {
+                      onChange: () => setValue("clientId", null),
+                    })}
                   />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="customer.postalCode">PIN / ZIP</Label>
+                  <Label>PIN / ZIP</Label>
                   <Input
-                    id="customer.postalCode"
-                    {...register("customer.postalCode")}
                     {...inputProps}
+                    {...register("customer.postalCode", {
+                      onChange: () => setValue("clientId", null),
+                    })}
                   />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="customer.country">Country</Label>
+                  <Label>Country</Label>
                   <Input
-                    id="customer.country"
-                    {...register("customer.country")}
                     {...inputProps}
+                    {...register("customer.country", {
+                      onChange: () => setValue("clientId", null),
+                    })}
                   />
                 </div>
               </FieldGrid>
+
               <div className="space-y-1.5">
-                <Label htmlFor="customer.taxId">Their tax ID</Label>
+                <Label htmlFor="customer-taxId">Their tax ID</Label>
+
                 <Input
-                  id="customer.taxId"
+                  id="customer-taxId"
                   placeholder="Optional"
-                  {...register("customer.taxId")}
                   {...inputProps}
+                  {...register("customer.taxId", {
+                    onChange: () => setValue("clientId", null),
+                  })}
                 />
               </div>
             </FieldGrid>
           </Section>
 
-          <Section title="Shipping details">
-            <div className="flex w-fit items-center gap-2 text-sm">
-              <Checkbox
-                checked={values.shippingSameAsBilling ?? true}
-                onCheckedChange={(checked) =>
-                  setValue("shippingSameAsBilling", checked === true, {
-                    shouldDirty: true,
-                  })
-                }
-              />
-              Shipping address same as billing address
-            </div>
-            {values.shippingSameAsBilling ? null : (
-              <FieldGrid>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping.name">Ship to name</Label>
-                  <Input
-                    id="shipping.name"
-                    {...register("shipping.name")}
-                    {...inputProps}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping.phone">Phone</Label>
-                  <Input
-                    id="shipping.phone"
-                    {...register("shipping.phone")}
-                    {...inputProps}
-                  />
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="shipping.addressLine">Address</Label>
-                  <Input
-                    id="shipping.addressLine"
-                    {...register("shipping.addressLine")}
-                    {...inputProps}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping.city">City</Label>
-                  <Input
-                    id="shipping.city"
-                    {...register("shipping.city")}
-                    {...inputProps}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping.state">State / region</Label>
-                  <Input
-                    id="shipping.state"
-                    {...register("shipping.state")}
-                    {...inputProps}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping.postalCode">PIN / ZIP</Label>
-                  <Input
-                    id="shipping.postalCode"
-                    {...register("shipping.postalCode")}
-                    {...inputProps}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="shipping.country">Country</Label>
-                  <Input
-                    id="shipping.country"
-                    {...register("shipping.country")}
-                    {...inputProps}
-                  />
-                </div>
-              </FieldGrid>
-            )}
-            {errors.shippingSameAsBilling ? (
-              <p className="text-destructive text-xs">
-                {errors.shippingSameAsBilling.message}
-              </p>
-            ) : null}
-          </Section>
-
+          {/* =========================
+          LINE ITEMS
+      ========================== */}
           <Section title="Line items">
             <div className="flex flex-col gap-3">
-              {fields.map((field, index) => {
-                const itemError = errors.items?.[index]
-                const watched = values.items?.[index]
-                const quantity = Number(watched?.quantity) || 0
-                const unitPrice = Number(watched?.unitPrice) || 0
-                const discountPercent = Number(watched?.discountPercent) || 0
-                const lineTotal =
-                  quantity * unitPrice * (1 - discountPercent / 100)
+              {itemFields.length === 0 ? (
+                <div className="rounded-lg border border-dashed bg-muted/30 p-6 text-center">
+                  <p className="text-muted-foreground text-sm">
+                    No items added yet.
+                  </p>
 
-                return (
+                  <p className="mt-1 text-muted-foreground text-xs">
+                    Add an item to start building the invoice.
+                  </p>
+                </div>
+              ) : (
+                itemFields.map((field, index) => (
                   <div
                     key={field.id}
-                    className="rounded-lg border bg-muted/30 p-3"
+                    className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-[minmax(0,1fr)_110px_130px_auto]"
                   >
-                    <div className="flex items-start gap-2">
-                      <div className="flex-1 space-y-1.5">
-                        <Label
-                          htmlFor={`items.${index}.name`}
-                          className="sr-only"
-                        >
-                          Item
-                        </Label>
-                        <Input
-                          id={`items.${index}.name`}
-                          placeholder="Service or product name"
-                          {...register(`items.${index}.name`)}
-                          {...inputProps}
-                        />
-                        {itemError?.name ? (
-                          <p className="text-destructive text-xs">
-                            {itemError.name.message}
-                          </p>
-                        ) : null}
-                      </div>
+                    <div className="space-y-1.5">
+                      <Label>Description</Label>
+
+                      <Input
+                        placeholder="Website redesign"
+                        {...inputProps}
+                        {...register(`items.${index}.description`)}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label>Qty</Label>
+
+                      <Input
+                        type="number"
+                        min={1}
+                        {...inputProps}
+                        {...register(`items.${index}.quantity`, {
+                          valueAsNumber: true,
+                        })}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label>Unit price</Label>
+
+                      <Input
+                        type="number"
+                        min={0}
+                        {...inputProps}
+                        {...register(`items.${index}.unitPrice`, {
+                          valueAsNumber: true,
+                        })}
+                      />
+                    </div>
+
+                    <div className="flex items-end pb-0.5">
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        aria-label={`Remove item ${index + 1}`}
-                        disabled={fields.length <= 1}
-                        onClick={() => remove(index)}
-                        className="text-muted-foreground hover:text-destructive"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => removeItem(index)}
+                        disabled={itemFields.length <= 1}
                       >
-                        ✕
+                        Remove
                       </Button>
                     </div>
-                    <Input
-                      placeholder="Description (optional)"
-                      className="mt-2 bg-background"
-                      {...register(`items.${index}.description`)}
-                    />
-                    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <div className="space-y-1">
-                        <Label
-                          htmlFor={`items.${index}.quantity`}
-                          className="text-xs"
-                        >
-                          Qty
-                        </Label>
-                        <Input
-                          id={`items.${index}.quantity`}
-                          type="number"
-                          min="0"
-                          step="any"
-                          {...register(`items.${index}.quantity`)}
-                          {...inputProps}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label
-                          htmlFor={`items.${index}.unitPrice`}
-                          className="text-xs"
-                        >
-                          Rate
-                        </Label>
-                        <Input
-                          id={`items.${index}.unitPrice`}
-                          type="number"
-                          min="0"
-                          step="any"
-                          {...register(`items.${index}.unitPrice`)}
-                          {...inputProps}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label
-                          htmlFor={`items.${index}.discountPercent`}
-                          className="text-xs"
-                        >
-                          Discount %
-                        </Label>
-                        <Input
-                          id={`items.${index}.discountPercent`}
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="any"
-                          {...register(`items.${index}.discountPercent`)}
-                          {...inputProps}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-muted-foreground text-xs uppercase tracking-wide">
-                          Amount
-                        </span>
-                        <div className="pt-1 font-medium text-sm tabular-nums">
-                          {formatInvoiceMoney(
-                            lineTotal,
-                            values.currency ?? "INR"
-                          )}
-                        </div>
-                      </div>
-                    </div>
                   </div>
-                )
-              })}
+                ))
+              )}
             </div>
-            {typeof errors.items?.message === "string" ? (
-              <p className="text-destructive text-xs">{errors.items.message}</p>
-            ) : null}
+
             <Button
               type="button"
               variant="outline"
-              onClick={() =>
-                append({
-                  id: crypto.randomUUID(),
-                  name: "",
-                  description: "",
-                  quantity: 1,
-                  unitPrice: 0,
-                  discountPercent: 0,
-                })
-              }
               className="w-fit"
+              onClick={() =>
+                appendItem({ description: "", quantity: 1, unitPrice: 0 })
+              }
             >
               + Add Item
             </Button>
@@ -946,225 +909,186 @@ export function InvoiceEditor({
 
             <FieldGrid>
               <div className="space-y-1.5">
-                <Label>Invoice-level discount</Label>
-                <ControllerWrapper
-                  value={values.discountType ?? "none"}
-                  onChange={(value) =>
-                    setValue(
-                      "discountType",
-                      value as InvoiceFormData["discountType"],
-                      { shouldDirty: true }
-                    )
-                  }
-                  options={[
-                    { value: "none", label: "None" },
-                    { value: "percent", label: "Percentage %" },
-                    { value: "fixed", label: "Fixed amount" },
-                  ]}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="discountValue">Discount value</Label>
-                <Input
-                  id="discountValue"
-                  type="number"
-                  min="0"
-                  step="any"
-                  disabled={values.discountType === "none"}
-                  {...register("discountValue")}
-                  {...inputProps}
-                />
-                {errors.discountValue ? (
-                  <p className="text-destructive text-xs">
-                    {errors.discountValue.message}
-                  </p>
-                ) : null}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="taxLabel">Tax label</Label>
-                <Input
-                  id="taxLabel"
-                  placeholder="GST / VAT"
-                  {...register("taxLabel")}
-                  {...inputProps}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="taxRate">Tax rate %</Label>
-                <Input
-                  id="taxRate"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="any"
-                  {...register("taxRate")}
-                  {...inputProps}
-                />
-              </div>
-              <div className="space-y-1.5">
                 <Label htmlFor="amountPaid">Amount already paid</Label>
+
                 <Input
                   id="amountPaid"
                   type="number"
-                  min="0"
-                  step="any"
-                  {...register("amountPaid")}
                   {...inputProps}
+                  {...register("amountPaid", {
+                    valueAsNumber: true,
+                  })}
                 />
               </div>
             </FieldGrid>
+
+            {/* TAXES */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label>Taxes</Label>
+
+                  <p className="text-muted-foreground text-xs">
+                    Taxes applied to this invoice.
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    taxCounter.current += 1
+                    appendTax({
+                      id: `tax-${Date.now()}-${taxCounter.current}`,
+                      label: "",
+                      rate: 0,
+                    })
+                  }}
+                >
+                  + Add Tax
+                </Button>
+              </div>
+
+              {taxFields.map((field, index) => (
+                <div
+                  key={field.id}
+                  className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-[minmax(0,1fr)_140px_auto]"
+                >
+                  <div className="space-y-1.5">
+                    <Label>Tax label</Label>
+
+                    <Input
+                      placeholder="GST"
+                      {...inputProps}
+                      {...register(`taxes.${index}.label`)}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Tax rate %</Label>
+
+                    <Input
+                      type="number"
+                      {...inputProps}
+                      {...register(`taxes.${index}.rate`, {
+                        valueAsNumber: true,
+                      })}
+                    />
+                  </div>
+
+                  <div className="flex items-end pb-0.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => removeTax(index)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </Section>
 
+          {/* =========================
+          PAYMENT DETAILS
+      ========================== */}
           <Section
             title="Payment details"
             description="How the client should pay you."
           >
             <FieldGrid>
               <div className="space-y-1.5">
-                <Label htmlFor="paymentDetails.accountName">Account name</Label>
+                <Label>Account name</Label>
+
                 <Input
-                  id="paymentDetails.accountName"
+                  {...inputProps}
                   {...register("paymentDetails.accountName")}
-                  {...inputProps}
                 />
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="paymentDetails.accountNumber">
-                  Account no. / IBAN
-                </Label>
+                <Label>Account no. / IBAN</Label>
+
                 <Input
-                  id="paymentDetails.accountNumber"
+                  {...inputProps}
                   {...register("paymentDetails.accountNumber")}
-                  {...inputProps}
                 />
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="paymentDetails.ifscOrSwift">IFSC / SWIFT</Label>
+                <Label>IFSC / SWIFT</Label>
+
                 <Input
-                  id="paymentDetails.ifscOrSwift"
+                  {...inputProps}
                   {...register("paymentDetails.ifscOrSwift")}
-                  {...inputProps}
                 />
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="paymentDetails.bankName">Bank name</Label>
+                <Label>Bank name</Label>
+
                 <Input
-                  id="paymentDetails.bankName"
+                  {...inputProps}
                   {...register("paymentDetails.bankName")}
-                  {...inputProps}
                 />
               </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="paymentDetails.upiOrPaypal">UPI / PayPal</Label>
+                <Label>UPI / PayPal</Label>
+
                 <Input
-                  id="paymentDetails.upiOrPaypal"
                   placeholder="Optional"
-                  {...register("paymentDetails.upiOrPaypal")}
                   {...inputProps}
+                  {...register("paymentDetails.upiOrPaypal")}
                 />
               </div>
             </FieldGrid>
           </Section>
 
+          {/* =========================
+          NOTES & TERMS
+      ========================== */}
           <Section title="Notes & terms">
             <div className="space-y-1.5">
               <Label htmlFor="notes">Notes</Label>
+
               <Textarea
                 id="notes"
                 placeholder="Thank you for your business!"
-                {...register("notes")}
                 className="min-h-[70px] bg-background"
+                {...register("notes")}
               />
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="terms">Terms & conditions</Label>
+
               <Textarea
                 id="terms"
                 placeholder="Payment due within 15 days."
-                {...register("terms")}
                 className="min-h-[70px] bg-background"
+                {...register("terms")}
               />
             </div>
           </Section>
         </div>
 
-        {/* Right: live preview */}
+        {/* =====================================================
+        RIGHT — LIVE PDF PREVIEW
+    ====================================================== */}
         <div className="xl:sticky xl:top-20">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="font-semibold text-muted-foreground text-xs uppercase tracking-[0.1em]">
-              Live preview
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={handleDownloadPreview}
-              disabled={isDownloading}
-            >
-              {isDownloading ? "Preparing…" : "Download PDF"}
-            </Button>
-          </div>
-          <div className="overflow-hidden rounded-xl border shadow-sm">
-            <InvoiceDocument invoice={preview} />
-          </div>
-        </div>
-      </div>
-
-      {/* Sticky save bar */}
-      <div className="sticky bottom-4 z-10 mt-2">
-        <div className="flex items-center justify-between gap-4 rounded-xl border bg-background/95 p-3 shadow-lg backdrop-blur">
-          <div className="min-w-0">
-            <p className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">
-              Balance due
-            </p>
-            <p className="truncate font-bold text-lg tabular-nums">
-              {formatInvoiceMoney(preview.balanceDue, preview.currency)}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleDownloadPreview}
-              disabled={isDownloading}
-            >
-              {isDownloading ? "Preparing…" : "Download PDF"}
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Saving…"
-                : mode === "create"
-                  ? "Save Invoice"
-                  : "Save Changes"}
-            </Button>
-          </div>
+          <PdfWorkerSetup>
+            <InvoicePdfPreview
+              model={pdfModel}
+              filename={watchedInvoiceNumber || "invoice-draft"}
+            />
+          </PdfWorkerSetup>
         </div>
       </div>
     </form>
-  )
-}
-
-function ControllerWrapper({
-  value,
-  onChange,
-  options,
-}: {
-  value: string
-  onChange: (value: string) => void
-  options: Array<{ value: string; label: string }>
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-full bg-background">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   )
 }

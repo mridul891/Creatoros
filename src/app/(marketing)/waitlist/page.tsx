@@ -6,7 +6,7 @@ import { WaitlistForm } from "@/components/marketing/waitlist-form"
 export const metadata: Metadata = {
   title: "Waitlist",
   description:
-    "Join the NotYetLaunched waitlist to get early access to the creator CRM for tracking brand deals, sponsorship deliverables, and payments.",
+    "Join the NotYetLaunched waitlist to get early access to AI-powered invoice creation — type it, say it, or build it. From idea to invoice in seconds.",
   alternates: {
     canonical: "/waitlist",
   },
@@ -50,12 +50,12 @@ export default function WaitlistPage() {
                     </span>
                   </div>
                   <h1 className="font-semibold text-3xl text-black tracking-tight sm:text-4xl">
-                    Never Lose Track of a Brand Deal Again.
+                    Just tell us what to invoice.
                   </h1>
                   <p className="text-base text-black/60 leading-relaxed">
-                    Track brand deals, sponsorships, invoices, payments, and
-                    deadlines from one beautifully organized workspace built
-                    specifically for content creators.
+                    Create professional invoices in seconds — type it, say it,
+                    or build it yourself. AI handles the busywork, you stay in
+                    control.
                   </p>
                 </div>
 

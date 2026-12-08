@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { businessSchema } from "./business"
 
 export const updateProfileSchema = z.object({
   name: z
@@ -6,12 +7,9 @@ export const updateProfileSchema = z.object({
     .trim()
     .min(1, "Name is required")
     .max(120, "Name is too long"),
-  avatarUrl: z
-    .string()
-    .trim()
-    .max(500_000, "Image is too large — use one under 500 KB")
-    .optional()
-    .or(z.literal("")),
+  email: z
+    .email("Enter a valid email address"),
+  business : businessSchema
 })
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>

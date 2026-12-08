@@ -1,4 +1,7 @@
-import type { RateAddOn } from "@/utils/mediaKitRateBreakdown"
+export type RateAddOn = {
+  label: string
+  multiplier: number
+}
 
 export type InvoiceLineItem = {
   description: string
@@ -158,4 +161,47 @@ export type InvoiceListItem = {
   issuedAt: Date
   dueDate: Date | null
   updatedAt: Date
+}
+
+export type ManualInvoiceItemInput = {
+  description: string
+  quantity: number
+  unitPrice: number
+}
+
+export type ManualInvoiceTaxInput = {
+  label: string
+  rate: number
+}
+
+export type ManualInvoicePartyInput = {
+  name: string
+  email?: string
+  phone?: string
+  addressLine?: string
+  city?: string
+  state?: string
+  postalCode?: string
+  country?: string
+  taxId?: string
+}
+
+/** Payload the invoice editor sends to the server actions. */
+export type ManualInvoiceInput = {
+  invoiceNumber?: string
+  status: InvoiceStatusValue
+  currency: string
+  issueDate: string
+  dueDate?: string | null
+  seller: { businessName: string; name?: string } & Partial<
+    Omit<ManualInvoicePartyInput, "name">
+  >
+  clientId?: string | null
+  customer: ManualInvoicePartyInput
+  items: ManualInvoiceItemInput[]
+  taxes?: ManualInvoiceTaxInput[]
+  amountPaid?: number
+  paymentDetails?: Partial<InvoicePaymentDetails> | null
+  notes?: string
+  terms?: string
 }

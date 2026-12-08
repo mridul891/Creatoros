@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og"
 
 export const alt =
-  "NotYetLaunched — Brand Deal Tracker & Creator CRM for content creators"
+  "NotYetLaunched — AI invoice generator: just tell us what to invoice"
 export const size = {
   width: 1200,
   height: 630,
@@ -43,7 +43,7 @@ export default function OpengraphImage() {
           maxWidth: 980,
         }}
       >
-        The Brand Deal Tracker & Creator CRM
+        Invoices, without the paperwork
       </div>
       <div
         style={{
@@ -54,8 +54,7 @@ export default function OpengraphImage() {
           lineHeight: 1.3,
         }}
       >
-        Manage brand deals, sponsorships, invoices, payments, and deadlines —
-        built for content creators.
+        From idea to invoice in seconds — type it, say it, or build it.
       </div>
     </div>,
     {

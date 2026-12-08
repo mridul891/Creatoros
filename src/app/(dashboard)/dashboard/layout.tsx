@@ -1,18 +1,18 @@
-import type { ReactNode } from "react"
-import { Sidebar } from "@/components/layout/Sidebar"
+import type { ReactNode } from "react";
+import { Sidebar } from "@/components/layout/Sidebar";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from "@/components/ui/sidebar"
-import { requireOnboardedUser } from "@/lib/auth/require-user"
+} from "@/components/ui/sidebar";
+import { requireUser } from "@/lib/auth/require-user";
 
 export default async function DashboardLayout({
   children,
 }: {
-  children: ReactNode
+  children: ReactNode;
 }) {
-  const data = await requireOnboardedUser()
+  const data = await requireUser();
 
   return (
     <SidebarProvider className="h-screen overflow-hidden bg-background">
@@ -24,5 +24,5 @@ export default async function DashboardLayout({
         <main className="flex flex-1 flex-col overflow-y-auto">{children}</main>
       </SidebarInset>
     </SidebarProvider>
-  )
+  );
 }

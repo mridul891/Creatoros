@@ -31,25 +31,32 @@ export function Hero() {
         <div className="mb-7 inline-flex items-center gap-[7px] rounded-full border border-border bg-muted px-[14px] py-[5px] sm:mb-9">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
           <span className="text-muted-foreground text-xs">
-            New: AI Media Kit Generator
+            Just tell us what to invoice
           </span>
         </div>
 
         <h1 className="mx-auto mb-5 max-w-[820px] font-medium text-[clamp(30px,8vw,60px)] text-foreground leading-[1.02] tracking-[-0.045em] sm:mb-6 sm:leading-none">
-          Organize your Workflow, <br />
-          Simplify <span className="text-primary italic">Your Success.</span>
+          Invoices, <br />
+          without the <span className="text-primary italic">paperwork.</span>
         </h1>
 
         <p className="mx-auto mb-8 max-w-[560px] text-[16px] text-muted-foreground leading-[1.65] tracking-[-0.015em] sm:mb-10 sm:text-[18px]">
-          Track every sponsorship from the first DM to the final payment.
+          From idea to invoice in seconds. Type it, say it, or build it — AI
+          handles the busywork, you stay in control.
         </p>
 
-        <div className="mb-12 flex items-center justify-center gap-3 sm:mb-14">
+        <div className="mb-12 flex flex-col items-center justify-center gap-3 sm:mb-14 sm:flex-row">
           <Link
             href="/login"
             className="flex items-center gap-[7px] rounded-lg bg-primary px-5 py-3 font-semibold text-[14px] text-primary-foreground tracking-[-0.02em] no-underline shadow-md transition-all hover:bg-primary/90 hover:shadow-lg sm:px-[26px] sm:text-[15px]"
           >
-            Get started free <HugeiconsIcon icon={ArrowRight02Icon} size={15} />
+            Create your first invoice <HugeiconsIcon icon={ArrowRight02Icon} size={15} />
+          </Link>
+          <Link
+            href="#demo"
+            className="flex items-center gap-[7px] rounded-lg border border-border bg-background px-5 py-3 font-medium text-[14px] text-foreground no-underline transition-colors hover:bg-muted sm:px-[26px] sm:text-[15px]"
+          >
+            See how it works
           </Link>
         </div>
       </div>
@@ -59,7 +66,7 @@ export function Hero() {
         <div className="relative z-1 overflow-hidden rounded-xl border border-border bg-card shadow-2xl ring-1 ring-black/5">
           <ImageWithFallback
             src={IMG_HERO}
-            alt="CreatorOS dashboard"
+            alt="Invoice created from a plain-language request"
             className="block w-full"
           />
         </div>

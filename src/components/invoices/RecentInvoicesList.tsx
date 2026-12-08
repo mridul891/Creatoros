@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card"
 import type { RecentInvoice } from "@/types/invoice"
-import { formatMoney } from "@/utils/mediaKitFormatters"
+import { formatInvoiceMoney } from "@/utils/invoiceCalculations"
 
 function formatDate(date: Date) {
   return date.toLocaleDateString("en-GB", {
@@ -38,7 +38,7 @@ export function RecentInvoicesList({ invoices }: RecentInvoicesListProps) {
                   </span>
                 </div>
                 <span className="font-medium tabular-nums">
-                  {formatMoney(invoice.amount, invoice.currency)}
+                  {formatInvoiceMoney(invoice.amount, invoice.currency)}
                 </span>
               </li>
             ))}

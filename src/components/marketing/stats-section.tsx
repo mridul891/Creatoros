@@ -10,18 +10,18 @@ import { DIM, WRAP_CLASS } from "./constants"
 export function StatsSection() {
   const stats = [
     {
-      n: "3.2×",
-      label: "Average revenue growth in first 6 months",
+      n: "30s",
+      label: "From idea to invoice — describe it, review it, done",
       icon: <HugeiconsIcon icon={TradeUpIcon} size={14} color={DIM} />,
     },
     {
-      n: "95%",
-      label: "Of deals closed with our pipeline",
+      n: "3 ways",
+      label: "Type it, say it, or build it — you choose how you create",
       icon: <HugeiconsIcon icon={UserGroupIcon} size={14} color={DIM} />,
     },
     {
-      n: "12h",
-      label: "Saved per week on admin tasks",
+      n: "100%",
+      label: "Your control — every invoice reviewed before it's final",
       icon: <HugeiconsIcon icon={Clock01Icon} size={14} color={DIM} />,
     },
   ]
@@ -32,10 +32,10 @@ export function StatsSection() {
         <div className="mb-10 flex flex-col items-start gap-8 md:mb-[72px] md:flex-row md:gap-16">
           <div className="max-w-[340px]">
             <p className="mb-3 font-semibold text-[11px] text-primary uppercase tracking-[0.12em]">
-              Business Impact
+              Why it matters
             </p>
             <h2 className="m-0 font-semibold text-[clamp(24px,3.5vw,36px)] text-foreground tracking-[-0.035em]">
-              Results You Can Expect
+              Invoicing at the speed of conversation
             </h2>
           </div>
 

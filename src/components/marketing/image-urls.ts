@@ -1,7 +1,6 @@
 export const IMG_HERO = "/heroimage.svg"
 export const IMG_FEATURE_ANALYTICS = "/analytics-mini.svg"
 export const IMG_FEATURE_CALENDAR = "/calendar-mini.svg"
-export const IMG_FEATURE_MEDIA_KIT = "/media-kit-mini.svg"
 export const IMG_FEATURE_DASHBOARD = "/splictSection-analytics.svg"
 export const IMG_AVATAR_1 = "/imports/landing/avatar-1.png"
 export const IMG_AVATAR_2 = "/imports/landing/avatar-2.png"

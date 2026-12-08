@@ -9,7 +9,6 @@ const IMAGE_DIMENSIONS: Record<string, { width: number; height: number }> = {
   "/splitSection-invoice.svg": { width: 486, height: 334 },
   "/analytics-mini.svg": { width: 400, height: 296 },
   "/calendar-mini.svg": { width: 400, height: 296 },
-  "/media-kit-mini.svg": { width: 400, height: 296 },
 }
 
 export function ImageWithFallback({

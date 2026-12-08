@@ -2,9 +2,8 @@ import { ArrowLeft02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { Metadata } from "next"
 import Link from "next/link"
-
+import { getProfileAction } from "@/app/actions/profileActions"
 import { ProfileForm } from "@/components/profile/ProfileForm"
-import { requireOnboardedUser } from "@/lib/auth/require-user"
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -14,8 +13,11 @@ export const metadata: Metadata = {
 }
 
 export default async function ProfilePage() {
-  const user = await requireOnboardedUser()
+  const data = await getProfileAction()
 
+  if (data.status === "error" || !data.data) {
+    return <div>Cannot find profile</div>
+  }
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-1">
@@ -34,9 +36,9 @@ export default async function ProfilePage() {
 
       <main>
         <ProfileForm
-          name={user.name ?? ""}
-          email={user.email}
-          avatarUrl={user.avatarUrl}
+          name={data.data.name}
+          email={data.data.email}
+          business={data.data.business}
         />
       </main>
     </div>

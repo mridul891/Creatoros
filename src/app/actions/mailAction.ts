@@ -23,7 +23,7 @@ function buildWaitlistEmailHtml(userFirstname: string) {
       <div style="max-width:620px; margin:0 auto; background:#0a0a0a; border:1px solid #1f1f1f; border-radius:16px; padding:32px;">
         <p style="color:#fff; font-size:18px; margin:0 0 16px;">Hi ${userFirstname},</p>
         <p style="margin:0 0 14px;">Thanks for joining the <strong>NotYetLaunched</strong> waitlist.</p>
-        <p style="margin:0 0 14px;">You are among the first creators getting access to a platform built to manage the business side of content creation.</p>
+        <p style="margin:0 0 14px;">You are among the first getting access to an AI-powered invoice generator built for freelancers, creators, consultants, and small businesses.</p>
         <p style="margin:0 0 14px;">We will share early access updates with you soon.</p>
         <p style="margin:22px 0 0; color:#fff;">- NotYetLaunched Team</p>
       </div>

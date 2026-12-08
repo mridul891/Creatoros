@@ -12,16 +12,15 @@ export async function requireUser() {
     redirect("/login")
   }
 
-  return user
-}
-
-/** Requires a user who has completed onboarding; redirects otherwise. */
-export async function requireOnboardedUser() {
-  const user = await requireUser()
-
-  if (!user.isOnboardingComplete) {
-    redirect("/onboarding")
+  return {
+    id: user.id,
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    avatarUrl: user.avatarUrl,
+    isOnboarded: user.isOnboardingComplete,
+    isOnboardingComplete: user.isOnboardingComplete,
   }
-
-  return user
 }
+
+

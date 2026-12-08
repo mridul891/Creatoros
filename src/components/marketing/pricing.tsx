@@ -7,73 +7,70 @@ export function Pricing() {
   const plans = [
     {
       name: "Starter",
-      price: "$19",
-      desc: "Perfect for creators starting to manage sponsorships professionally.",
-      cta: "Get Started",
+      price: "$12",
+      desc: "For freelancers sending their first professional invoices.",
+      cta: "Create an invoice",
       primary: false,
       features: [
-        "Brand deal tracker",
-        "Creator CRM",
-        "Contact management",
-        "Content calendar",
-        "Invoice generation",
-        "Basic analytics dashboard",
-        "Up to 20 active deals",
-        "Email reminders",
+        "AI invoice creation",
+        "Voice invoicing",
+        "Manual invoice builder",
+        "Smart client management",
+        "Professional PDF invoices",
+        "Up to 10 invoices / month",
+        "Tax & discount calculations",
+        "Email support",
       ],
     },
     {
       name: "Growth",
-      price: "$49",
-      desc: "For creators actively working with brands and scaling partnerships.",
-      cta: "Start Growing",
+      price: "$29",
+      desc: "For independent professionals invoicing every week.",
+      cta: "Start invoicing",
       primary: true,
       badge: "Most Popular",
       features: [
         "Everything in Starter",
-        "Unlimited brand deals",
-        "Revenue tracking",
-        "AI-powered deal insights",
-        "Automated follow-up reminders",
-        "Media kit generator",
-        "Advanced analytics",
-        "Performance reporting",
+        "Unlimited invoices",
+        "Unlimited clients",
+        "Custom branding",
+        "Payment status tracking",
+        "Overdue reminders",
+        "Advanced invoice templates",
         "Priority support",
       ],
     },
     {
       name: "Pro",
-      price: "$99",
-      desc: "Built for full-time creators running a serious business.",
+      price: "$59",
+      desc: "For consultants and small businesses with steady billing.",
       cta: "Go Pro",
       primary: false,
       features: [
         "Everything in Growth",
-        "Advanced AI insights",
-        "Contract templates",
-        "Custom branding",
+        "Multiple businesses",
         "Team collaboration",
-        "Multiple workspaces",
-        "Revenue forecasting",
-        "Advanced reporting",
+        "Recurring invoice drafts",
+        "Revenue reporting",
+        "Custom invoice numbering",
+        "Multiple currencies",
         "Premium support",
       ],
     },
     {
       name: "Agency",
       price: "Custom",
-      desc: "For talent managers, creator agencies, and enterprise teams.",
+      desc: "For agencies and teams billing across clients and projects.",
       cta: "Contact Sales",
       primary: false,
       features: [
-        "Unlimited creators",
-        "Unlimited workspaces",
+        "Unlimited everything",
+        "Multiple workspaces",
         "Team dashboards",
-        "White-label reporting",
+        "White-label invoices",
         "Client management",
-        "Agency analytics",
+        "Agency reporting",
         "Dedicated account manager",
-        "Priority onboarding",
         "Enterprise support",
       ],
     },
@@ -87,11 +84,11 @@ export function Pricing() {
             Pricing
           </p>
           <h2 className="mb-3 font-semibold text-[clamp(28px,4vw,40px)] text-foreground tracking-[-0.035em]">
-            Simple Pricing for Serious Creators
+            Simple pricing for people who invoice
           </h2>
           <p className="m-0 mx-auto max-w-[760px] text-[15px] text-muted-foreground leading-relaxed">
-            Everything you need to manage brand deals, track sponsorships,
-            automate follow-ups, and grow your creator business.
+            Everything you need to create professional invoices in seconds —
+            by typing, speaking, or building them yourself.
           </p>
         </div>
 
@@ -154,8 +151,8 @@ export function Pricing() {
               Need an Enterprise Solution?
             </p>
             <p className="m-0 text-[13px] text-muted-foreground">
-              Managing multiple creators or large-scale campaigns? Let&apos;s
-              build a custom workflow for your team.
+              Billing across clients or projects? Let&apos;s build a custom
+              plan for your team.
             </p>
           </div>
           <a
