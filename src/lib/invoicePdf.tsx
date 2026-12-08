@@ -75,14 +75,15 @@ export function debounce<Args extends unknown[]>(
 
 type PreviewableForm = {
   customer: { name: string };
-  items: Array<{ description: string; quantity: number }>;
+  // PDF model items carry their text in `name`; `description` is always "".
+  items: Array<{ name: string; quantity: number }>;
 };
 
 /** Same rules as submit: invalid intermediate states never reach the renderer. */
 export function isPreviewableForm(values: PreviewableForm): boolean {
   if (!values.customer.name.trim()) return false;
   return values.items.some(
-    (item) => item.description.trim() && Number(item.quantity) > 0
+    (item) => item.name.trim() && Number(item.quantity) > 0
   );
 }
 

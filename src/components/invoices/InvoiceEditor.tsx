@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useMemo, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import {
@@ -297,7 +297,10 @@ export function InvoiceEditor({
   const watchedAmountPaid = watch("amountPaid")
   const watchedStatus = watch("status")
 
-  const totals = useMemo(() => {
+  // Recomputed every render on purpose: react-hook-form's `watch()` returns the
+  // form's live objects (mutated in place on input), so memoizing on their
+  // identity would keep a stale model and the preview would never update.
+  const totals = (() => {
     const subtotal = round2(
       (watchedItems ?? []).reduce(
         (sum, item) =>
@@ -318,9 +321,9 @@ export function InvoiceEditor({
       total: round2(subtotal + taxAmount),
       taxRows,
     }
-  }, [watchedItems, watchedTaxes])
+  })()
 
-  const pdfModel = useMemo<InvoicePdfModel>(() => {
+  const pdfModel: InvoicePdfModel = (() => {
     const currency = watchedCurrency || "USD"
     const amountPaid = Math.max(0, Number(watchedAmountPaid) || 0)
     const validTaxes = (watchedTaxes ?? []).map((tax) => ({
@@ -335,7 +338,7 @@ export function InvoiceEditor({
       issuedAt: watchedIssueDate,
       dueDate: watchedDueDate || null,
       seller: { ...watchedSeller, logoUrl: "", website: "" },
-      customer: watchedCustomer,
+      customer: { ...watchedCustomer },
       shipping: null,
       shippingSameAsBilling: true,
       items: (watchedItems ?? [])
@@ -373,24 +376,9 @@ export function InvoiceEditor({
       balanceDue: round2(Math.max(totals.total - amountPaid, 0)),
       notes: watchedNotes,
       terms: watchedTerms,
-      paymentDetails: watchedPaymentDetails,
+      paymentDetails: { ...watchedPaymentDetails },
     }
-  }, [
-    watchedCurrency,
-    watchedStatus,
-    watchedAmountPaid,
-    watchedTaxes,
-    watchedInvoiceNumber,
-    watchedIssueDate,
-    watchedDueDate,
-    watchedSeller,
-    watchedCustomer,
-    watchedPaymentDetails,
-    watchedNotes,
-    watchedTerms,
-    watchedItems,
-    totals,
-  ])
+  })()
 
   function handleClientSelect(clientId: string) {
     if (!clientId) {
